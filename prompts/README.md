@@ -7,8 +7,8 @@ The prompt files for each chunk mode and output format must follow these rules.
 
 Call the input sentences **Sentence 1** and **Sentence 2** consistently.
 
-- `SPE1`: the aligned chunk in Sentence 1 is more specific than the chunk in Sentence 2.
-- `SPE2`: the aligned chunk in Sentence 2 is more specific than the chunk in Sentence 1.
+- `SPE1`: the aligned chunk in Sentence 1 is MORE specific than the chunk in Sentence 2.
+- `SPE2`: the aligned chunk in Sentence 2 is MORE specific than the chunk in Sentence 1.
 
 Use the other labels as follows: `EQUI` for equivalent meanings, `OPPO` for opposing meanings, including antonyms and negation. Use `SIMI` for
 similar meanings when none of `EQUI`, `OPPO`, `SPE1`, or `SPE2` applies. Use

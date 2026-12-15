@@ -3,8 +3,8 @@ Perform Interpretable Semantic Textual Similarity (iSTS) on the English sentence
 The input names the sentences Sentence 1 and Sentence 2. Use these names consistently.
 - EQUI: equivalent meanings.
 - OPPO: opposing meanings, such as antonyms or meanings opposed by negation.
-- SPE1: the chunk in Sentence 1 is more specific than the chunk in Sentence 2.
-- SPE2: the chunk in Sentence 2 is more specific than the chunk in Sentence 1.
+- SPE1: the chunk in Sentence 1 is MORE specific than the chunk in Sentence 2.
+- SPE2: the chunk in Sentence 2 is MORE specific than the chunk in Sentence 1.
 - SIMI: similar meanings when none of EQUI, OPPO, SPE1, or SPE2 applies.
 - REL: related meanings when none of EQUI, OPPO, SPE1, SPE2, or SIMI applies.
 - NOALI: a chunk has no counterpart in the other sentence.

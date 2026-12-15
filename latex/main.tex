@@ -659,12 +659,12 @@ Dodatkowo przygotowano dwa warianty promptów
 wykorzystujące reprezentację JSON opisaną w poprzedniej
 sekcji.
 
-Łącznie w eksperymentach uwzględniono siedem wariantów
-promptów.
+Łącznie w dotychczasowej ewaluacji uwzględniono siedem
+wariantów promptów.
 
 \begin{table}[htbp]
     \centering
-    \caption{Warianty promptów wykorzystanych w ewaluacji}
+    \caption{Warianty promptów wykorzystanych w dotychczasowej ewaluacji}
     \label{tab:evaluation_prompts}
     \begin{tabular}{llrl}
         \toprule
@@ -705,7 +705,8 @@ słów zgodny z formatem danych SemEval: kolejne indeksy
 przypisywane są elementom rozdzielonym białymi znakami,
 niezależnie dla każdego zdania.
 
-Poniżej przedstawiono opracowany prompt zero-shot.
+Poniżej przedstawiono historyczny prompt zero-shot JSON,
+wykorzystany w dotychczasowej ewaluacji.
 
 \begin{lstlisting}[
     basicstyle=\small\ttfamily,
@@ -713,7 +714,7 @@ Poniżej przedstawiono opracowany prompt zero-shot.
     columns=fullflexible,
     keepspaces=true,
     frame=single,
-    caption={Własny prompt zero-shot w formacie JSON},
+    caption={Historyczny prompt zero-shot JSON przed korektą},
     label={lst:zero_shot_json}
 ]
 Perform Interpretable Semantic Textual Similarity (iSTS) for the supplied English sentence pair.
@@ -770,18 +771,38 @@ obejmują zatem również pary zdań przedstawione modelowi
 w treści promptu. Stanowi to ograniczenie porównania
 wyników tych eksperymentów.
 
-W dalszych eksperymentach związanych z dotrenowaniem
-modeli przykłady wykorzystywane w promptach few-shot
-będą pochodziły wyłącznie ze zbioru treningowego.
-
 Po konsultacji z prowadzącym przygotowano skorygowany
 protokół promptowania opisany w pliku
-\texttt{prompts/README.md} i zaimplementowany w katalogu
-\texttt{prompts/corrected/}. Prompty jednoznacznie
+\path{prompts/README.md} i zaimplementowany w katalogu
+\path{prompts/corrected/}. Prompty jednoznacznie
 rozróżniają Sentence 1 i Sentence 2, definiują kierunek
-relacji SPE1/SPE2, osobno opisują warianty SysChunks
-i GoldChunks oraz określają poprawny zapis NOALI
-i zgodność typów relacji z ocenami.
+relacji SPE1/SPE2 (fragment jest \textbf{MORE specific}),
+podają przykłady OPPO (antonimy i negacja), a SIMI i REL
+definiują jako przypadki, w których nie pasuje żadna
+z wcześniejszych etykiet. Osobno opisują warianty
+SysChunks i GoldChunks, w tym dokładne użycie segmentacji
+w nawiasach kwadratowych w GoldChunks.
+
+Skala ocen jest określona poziom po poziomie: 5 oznacza
+równoznaczność i jest zarezerwowane dla EQUI; 4 oznacza
+bardzo podobne znaczenie, 3 podobne, 2 nieco podobne,
+a 1 bardzo słabe podobieństwo lub związek. Pozostałe
+typy dopasowań używają ocen 1--4. Każde dopasowanie
+otrzymuje dokładnie jeden typ i jedną ocenę. Każdy
+fragment bez odpowiednika jest oznaczony jako NOALI;
+prompt iSTS podaje przykłady braku dopasowania po obu
+stronach, z NIL jako oceną, a JSON używa pustej tablicy
+indeksów dla brakującej strony i oceny 0 wymaganej przez
+ten format.
+
+Instrukcja formatu wyjściowego określa kolejność linii
+bloku \texttt{<sentence>}, listowanie każdego słowa
+i numeru osobno oraz zakazuje zakresów indeksów
+(np. należy wypisać \texttt{8 9 10}, a nie
+\texttt{8-10}). Odpowiedź ma zawierać wyłącznie blok
+\texttt{<sentence>...</sentence>}. Przykłady few-shot są
+prezentowane jako Example, Sentence 1, Sentence 2
+i Correct answer, bez komentarzy plikowych \texttt{.wa}.
 
 W nowych ewaluacjach warianty few-shot korzystają
 z deterministycznie wybranych przykładów treningowych
@@ -792,7 +813,60 @@ a ziarno i identyfikatory przykładów zapisuje skrypt
 w konfiguracji uruchomienia. Dotychczasowych wyników
 uzyskanych przy użyciu starych promptów nie przeliczono;
 porównując je z nowymi wynikami, należy uwzględnić
-zmianę instrukcji i protokołu doboru przykładów.
+zmianę instrukcji i protokołu doboru przykładów. Tabele
+wyników przedstawione w niniejszym raporcie dotyczą
+historycznych promptów i nie odzwierciedlają jeszcze
+działania wersji \texttt{prompts/corrected/}.
+
+\clearpage
+Poniżej zamieszczono pełny prompt zero-shot iSTS dla
+wariantu System Chunks z katalogu
+\path{prompts/corrected/system/}. Pokazuje on
+skorygowane definicje, skalę ocen i format wyjściowy.
+Wariant Gold Chunks zawiera analogiczne instrukcje,
+uzupełnione o zachowanie segmentacji oznaczonej
+nawiasami kwadratowymi.
+
+\begin{lstlisting}[
+    basicstyle=\small\ttfamily,
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    caption={Skorygowany prompt zero-shot iSTS dla System Chunks},
+    label={lst:corrected_zero_shot_ists}
+]
+Perform Interpretable Semantic Textual Similarity (iSTS) on the English sentence pair.
+
+The input names the sentences Sentence 1 and Sentence 2. Use these names consistently.
+- EQUI: equivalent meanings.
+- OPPO: opposing meanings, such as antonyms or meanings opposed by negation.
+- SPE1: the chunk in Sentence 1 is MORE specific than the chunk in Sentence 2.
+- SPE2: the chunk in Sentence 2 is MORE specific than the chunk in Sentence 1.
+- SIMI: similar meanings when none of EQUI, OPPO, SPE1, or SPE2 applies.
+- REL: related meanings when none of EQUI, OPPO, SPE1, SPE2, or SIMI applies.
+- NOALI: a chunk has no counterpart in the other sentence.
+Preserve the optional FACT and POL modifiers with the base label when they apply.
+
+Split each sentence into short, meaningful chunks before aligning. Never treat a whole sentence as one chunk.
+Every aligned pair must have exactly one relation type and one score. Include every chunk without a counterpart as NOALI.
+Score each aligned pair using this scale: 5 = equivalent (EQUI only); 4 = very similar; 3 = similar; 2 = slightly similar; 1 = very little similarity or relatedness. EQUI always has score 5; OPPO, SPE1, SPE2, SIMI, and REL use scores 1-4. NOALI has no similarity score: write NIL in iSTS.
+
+Number whitespace-separated words from 1 independently in each sentence. Do not count square brackets as words. Write every word ID explicitly (for example, 8 9 10, never 8-10).
+
+Return only one complete <sentence>...</sentence> block, without Markdown, comments outside the block, or explanation. Its lines must follow this order:
+1. Open the block with <sentence id="..." status="">.
+2. In <source> and <translation>, list each sentence's words in order, one word per line as ID word :.
+3. In <alignment>, write each row as Sentence1_IDs <==> Sentence2_IDs // LABEL // SCORE.
+4. Close </alignment> and </sentence>.
+
+Example alignment rows:
+1 2 <==> 1 // EQUI // 5
+3 <==> 0 // NOALI // NIL
+0 <==> 4 // NOALI // NIL
+
+Return the sentence words in their original order in the source and translation lists, and include one alignment row for each aligned or unaligned chunk.
+\end{lstlisting}
 
 
 \subsection{Konwersja i walidacja predykcji}
