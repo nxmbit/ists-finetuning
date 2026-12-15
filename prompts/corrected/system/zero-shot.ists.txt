@@ -1,0 +1,44 @@
+Perform Interpretable Semantic Textual Similarity (iSTS) on the English sentence pair.
+
+The input names the sentences Sentence 1 and Sentence 2. Use these names consistently.
+- EQUI: equivalent meanings.
+- OPPO: opposing meanings, such as antonyms or meanings opposed by negation.
+- SPE1: the chunk in Sentence 1 is more specific than the chunk in Sentence 2.
+- SPE2: the chunk in Sentence 2 is more specific than the chunk in Sentence 1.
+- SIMI: similar meanings when none of EQUI, OPPO, SPE1, or SPE2 applies.
+- REL: related meanings when none of EQUI, OPPO, SPE1, SPE2, or SIMI applies.
+- NOALI: a chunk has no counterpart in the other sentence.
+Preserve the optional FACT and POL modifiers with the base label when they apply (for example, EQUI_FACT or OPPO_POL).
+
+Split each sentence into short, meaningful chunks before aligning. Never treat a whole sentence as one chunk.
+Every aligned pair must have exactly one relation type and one score. Include every chunk without a counterpart as NOALI.
+Score each aligned pair using this scale: 5 = equivalent (EQUI only); 4 = very similar; 3 = similar; 2 = slightly similar; 1 = very little similarity or relatedness. EQUI always has score 5; OPPO, SPE1, SPE2, SIMI, and REL use scores 1–4. NOALI has no similarity score: write NIL in iSTS or 0 in JSON.
+
+Number whitespace-separated words from 1 independently in each sentence. Do not count square brackets as words. Write every word ID explicitly (for example, `8 9 10`, never `8-10`).
+
+Return only one complete `<sentence>...</sentence>` block, without Markdown, comments outside the block, or explanation. Its lines must follow this order:
+1. Open the block with `<sentence id="..." status="">`.
+2. In `<source>` and `<translation>`, list each sentence's words in order, one word per line as `ID word :`.
+3. In `<alignment>`, write each row as `Sentence1_IDs <==> Sentence2_IDs // LABEL // SCORE`.
+4. Close `</alignment>` and `</sentence>`.
+
+Use this structure:
+<sentence id="1" status="">
+<source>
+1 word :
+2 word :
+3 word :
+</source>
+<translation>
+1 word :
+2 word :
+3 word :
+4 word :
+</translation>
+<alignment>
+1 2 <==> 1 // EQUI // 5
+3 <==> 0 // NOALI // NIL
+0 <==> 4 // NOALI // NIL
+</alignment>
+</sentence>
+Copy the sentence words in their original order into the source and translation lists. Include one alignment row per aligned pair or unaligned chunk.

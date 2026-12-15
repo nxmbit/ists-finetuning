@@ -10,6 +10,19 @@
 % 9. Analiza wyników
 % 10. Raportowanie wyników
 
+% Protokół few-shot (ustalony po konsultacji z prowadzącym)
+% - Osobny zestaw przykładów dla każdej domeny: headlines, images,
+%   answers-students.
+% - Przykłady pochodzą wyłącznie ze zbioru treningowego danej domeny.
+% - Dla każdej domeny wybór jest stały dla wszystkich par testowych;
+%   nie dobieramy przykładów ponownie dla każdej pary.
+% - Warianty 1-shot i 8-shot zachowują dotychczasowe liczności.
+% - Wybór będzie deterministyczny (stałe ziarno i stabilna kolejność),
+%   a identyfikatory przykładów oraz ziarno zostaną zapisane w wynikach.
+% - Przed wyborem wykluczamy przykłady treningowe, których para zdań
+%   występuje również w zbiorze testowym tej domeny.
+% - Zero-shot nie zawiera przykładów.
+
 % modele:
 Gemma 4 31B
 

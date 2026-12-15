@@ -774,6 +774,26 @@ W dalszych eksperymentach związanych z dotrenowaniem
 modeli przykłady wykorzystywane w promptach few-shot
 będą pochodziły wyłącznie ze zbioru treningowego.
 
+Po konsultacji z prowadzącym przygotowano skorygowany
+protokół promptowania opisany w pliku
+\texttt{prompts/README.md} i zaimplementowany w katalogu
+\texttt{prompts/corrected/}. Prompty jednoznacznie
+rozróżniają Sentence 1 i Sentence 2, definiują kierunek
+relacji SPE1/SPE2, osobno opisują warianty SysChunks
+i GoldChunks oraz określają poprawny zapis NOALI
+i zgodność typów relacji z ocenami.
+
+W nowych ewaluacjach warianty few-shot korzystają
+z deterministycznie wybranych przykładów treningowych
+właściwej domeny. Jeden zestaw przykładów jest wspólny
+dla wszystkich par testowych danej domeny. Pary
+treningowe występujące również w teście są wykluczane,
+a ziarno i identyfikatory przykładów zapisuje skrypt
+w konfiguracji uruchomienia. Dotychczasowych wyników
+uzyskanych przy użyciu starych promptów nie przeliczono;
+porównując je z nowymi wynikami, należy uwzględnić
+zmianę instrukcji i protokołu doboru przykładów.
+
 
 \subsection{Konwersja i walidacja predykcji}
 

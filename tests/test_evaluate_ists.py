@@ -24,10 +24,87 @@ def completion(text):
 def proxy(handler):
     def client(**settings):
         return OpenAI(http_client=httpx.Client(transport=httpx.MockTransport(handler)), **settings)
+
     return patch.object(evaluator, "OpenAI", side_effect=client)
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_corrected_few_shot_prompt_replaces_placeholder(self):
+        path = evaluator.ROOT / "prompts/corrected/system/one-shot.ists.txt"
+        prompt = evaluator.Prompt.from_path(path, None)
+        example = {
+            "id": 17,
+            "raw": ("A sample sentence", "Another sample"),
+            "inputs": ("A sample sentence", "Another sample"),
+            "gold": "gold annotation",
+        }
+        with patch.object(evaluator, "select_few_shot_examples", return_value=[example]) as select:
+            rendered, example_ids = evaluator.prompt_for_domain(prompt, "headlines", [], 123)
+
+        select.assert_called_once_with("headlines", "system", 1, 123)
+        self.assertEqual(example_ids, [17])
+        self.assertNotIn("{{FEW_SHOT_EXAMPLES}}", rendered.text)
+        self.assertIn("Example 1\nSentence 1: A sample sentence", rendered.text)
+        self.assertIn("Sentence 2: Another sample\nCorrect answer:\ngold annotation", rendered.text)
+
+    def test_few_shot_selection_is_repeatable_and_excludes_test_pairs(self):
+        test_pair = evaluator.Pair(1, ("Sentence One", "Sentence Two"), ("Sentence One", "Sentence Two"), "")
+        training = [
+            {"id": 10, "raw": ("Sentence Two", "Sentence One")},  # Reversed test pair.
+            {"id": 11, "raw": ("A clean pair", "Another clean pair")},
+            {"id": 12, "raw": ("A second pair", "Its counterpart")},
+        ]
+        with patch.object(evaluator, "load_pairs", return_value=[test_pair]) as load_test, \
+                patch.object(evaluator, "load_training_examples", return_value=training):
+            first = evaluator.select_few_shot_examples("headlines", "system", 2, 42)
+            second = evaluator.select_few_shot_examples("headlines", "system", 2, 42)
+
+        load_test.assert_called_with("headlines", "system", None)
+        self.assertEqual([item["id"] for item in first], [item["id"] for item in second])
+        self.assertEqual({item["id"] for item in first}, {11, 12})
+
+    def test_few_shot_examples_use_clean_ists_and_canonical_json(self):
+        example = {
+            "id": 1,
+            "raw": ("first unaligned", "second unaligned"),
+            "inputs": ("first unaligned", "second unaligned"),
+            "gold": '''<sentence id="1" status="">
+// first unaligned
+// second unaligned
+<source>
+1 first :
+2 unaligned :
+</source>
+<translation>
+1 second :
+2 unaligned :
+</translation>
+<alignment>
+1 <==> 1 // EQUI // 5 // first <==> second
+2 <==> 0 // NOALI // 0 // unaligned <==> -not aligned-
+0 <==> 2 // NOALI // 0 // -not aligned- <==> unaligned
+</alignment>
+</sentence>''',
+        }
+
+        iSTS = evaluator.format_few_shot_examples([example], "ists")
+        self.assertIn("Example 1\nSentence 1: first unaligned", iSTS)
+        self.assertIn("Correct answer:\n<sentence id=\"1\"", iSTS)
+        self.assertNotIn("// first unaligned", iSTS)
+        self.assertIn("2 <==> 0 // NOALI // NIL", iSTS)
+        self.assertIn("0 <==> 2 // NOALI // NIL", iSTS)
+
+        json_example = evaluator.format_few_shot_examples([example], "json")
+        answer = json.loads(json_example.split("Correct answer:\n", 1)[1])
+        self.assertEqual(answer["alignments"][1], {
+            "source_indices": [2], "target_indices": [], "label": "NOALI", "score": 0,
+        })
+        self.assertEqual(answer["alignments"][2], {
+            "source_indices": [], "target_indices": [2], "label": "NOALI", "score": 0,
+        })
+        print(iSTS)
+        print(json.dumps(answer, indent=2))
+
     def test_reference_round_trip(self):
         # Includes an empty gold alignment, noncontiguous spans, M:N and EQUI_POL.
         for domain in evaluator.DOMAINS:

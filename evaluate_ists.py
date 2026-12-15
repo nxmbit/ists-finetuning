@@ -14,7 +14,8 @@ Environment variables
 Outputs go to the printed run directory (default: benchmark_results/ists-*).
 With --prompt-dir, each prompt has a subdirectory named after its file stem.
   results.csv                     F1 scores and failure counts per domain
-  run.json, prompt.txt            Saved settings and prompt
+  run.json                        Saved settings and selected example IDs
+  <domain>/prompt.txt            Rendered prompt used for that domain
   <domain>/raw/<id>.json          Cached API replies
   <domain>/predictions.wa         Predictions used for scoring
   <domain>/review.json            Failed pair IDs and reasons
@@ -36,9 +37,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
+from dataclasses import dataclass, replace
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import ExitStack
-from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
 from typing import Optional
@@ -54,6 +56,12 @@ from ists_converter.jacyna import reply_to_wa
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data/test_goldStandard"
+TRAIN_DATA = {
+    "headlines": ROOT / "data/train_2015_10_22.utf-8",
+    "images": ROOT / "data/train_2015_10_22.utf-8",
+    "answers-students": ROOT / "data/train_students_answers_2015_10_27.utf-8",
+}
+FEW_SHOT_SEED = 42
 SCRIPTS = ROOT / "scripts"
 NO_PENALTY = SCRIPTS / "evalF1_no_penalty.pl"
 PENALTY = SCRIPTS / "evalF1_penalty.pl"
@@ -84,6 +92,8 @@ def arguments(argv):
     p.add_argument("--workers", type=int, default=1, help="Maximum concurrent LLM requests")
     p.add_argument("--temperature", type=float, help="Sampling temperature, omitted from request by default")
     p.add_argument("--seed", type=int, help="Sampling seed for models that support it")
+    p.add_argument("--few-shot-seed", type=int, default=FEW_SHOT_SEED,
+                   help="Stable seed for selecting domain-specific training examples")
     p.add_argument("--max-tokens", type=int, help="Optional completion token limit")
     p.add_argument("--run-dir", type=Path, help="New output directory or an existing matching run to resume")
     args = p.parse_args(argv)
@@ -172,6 +182,101 @@ def load_pairs(domain, chunks, limit):
             raise ValueError(f"{domain} pair {i}: mismatched reference ID or blank input")
         pairs.append(Pair(i, (s1, s2), (input1.strip(), input2.strip()), block[0]))
     return pairs[:limit]
+
+
+def normalize_sentence_pair(first, second):
+    """Normalize a pair for leakage checks, treating reversed pairs as duplicates."""
+    def normalize(text):
+        return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+    return tuple(sorted((normalize(first), normalize(second))))
+
+
+def load_training_examples(domain, chunks):
+    """Read training pairs and their gold annotations for domain-specific few-shot use."""
+    directory = TRAIN_DATA[domain]
+    prefix = f"STSint.input.{domain}"
+    def read(suffix):
+        return [(directory / f"{prefix}.sent{side}{suffix}.txt").read_text(encoding="utf-8").splitlines()
+                for side in (1, 2)]
+    raw = read("")
+    shown = read(".chunk") if chunks == "golden" else raw
+    gold_path = directory / f"{prefix}.wa"
+    gold = gold_path.read_text(encoding="utf-8")
+    records = list(re.finditer(r'(?ms)^<sentence id="(\d+)"[^>]*>.*?</sentence>', gold))
+    if not records or any(len(side) != len(records) for side in (*raw, *shown)):
+        raise ValueError(f"{domain}: training inputs and reference IDs differ")
+    examples = []
+    for i, (s1, s2, input1, input2, block) in enumerate(zip(*raw, *shown, records), start=1):
+        if int(block[1]) != i or not all(s.strip() for s in (s1, s2, input1, input2)):
+            raise ValueError(f"{domain} training pair {i}: mismatched reference ID or blank input")
+        examples.append({
+            "id": i, "raw": (s1, s2), "inputs": (input1.strip(), input2.strip()),
+            "gold": block[0],
+        })
+    return examples
+
+
+def select_few_shot_examples(domain, chunks, count, seed):
+    """Select a stable set from the domain training split, excluding test overlaps."""
+    # Check the complete test split even when evaluation itself uses --limit.
+    test_keys = {normalize_sentence_pair(*pair.raw) for pair in load_pairs(domain, chunks, None)}
+    eligible = [example for example in load_training_examples(domain, chunks)
+                if normalize_sentence_pair(*example["raw"]) not in test_keys]
+    eligible.sort(key=lambda example: hashlib.sha256(
+        f"ists-few-shot-v1|{seed}|{domain}|{example['id']}".encode("utf-8")
+    ).hexdigest())
+    selected = eligible[:count]
+    if len(selected) != count:
+        raise ValueError(f"{domain}: requested {count} few-shot examples but only {len(selected)} are eligible")
+    return selected
+
+
+def format_few_shot_examples(examples, fmt):
+    """Render selected examples in the requested answer format, without .wa comments."""
+    rendered = []
+    for number, example in enumerate(examples, start=1):
+        if fmt == "json":
+            block = example["gold"]
+            alignments = re.search(r"(?s)<alignment>(.*?)</alignment>", block)
+            if not alignments:
+                raise ValueError(f"training example {example['id']}: missing alignment section")
+            context = SentenceContext.from_raw(example["id"], *example["raw"])
+            payload = reply_to_wa(context, f"<alignment>{alignments[1]}</alignment>", "ists")
+            json_block = re.search(r"(?s)<alignment>(.*?)</alignment>", payload)
+            # Convert the canonical .wa alignments to the JSON schema expected by the prompt.
+            rows = []
+            for line in json_block[1].splitlines():
+                if not line.strip():
+                    continue
+                left, rest = line.split("<==>", 1)
+                right, label, score = (part.strip() for part in rest.split("//")[:3])
+                left_ids = [int(value) for value in left.split() if value.strip().isdigit() and int(value) > 0]
+                right_ids = [int(value) for value in right.split() if value.strip().isdigit() and int(value) > 0]
+                rows.append({"source_indices": left_ids, "target_indices": right_ids,
+                             "label": label, "score": 0 if label.split("_")[0] == "NOALI" else int(score)})
+            answer = json.dumps({"alignments": rows}, ensure_ascii=False, separators=(",", ":"))
+        else:
+            # Keep the gold word listings and alignment, dropping the file-only sentence comments.
+            block = re.sub(r"(?m)^\s*//[^\n]*\n", "", example["gold"])
+            block = re.sub(r"(?m)(// NOALI(?:_[A-Z]+)* //) 0( //)", r"\1 NIL\2", block)
+            answer = block.strip()
+        rendered.append(
+            f"Example {number}\nSentence 1: {example['inputs'][0]}\n"
+            f"Sentence 2: {example['inputs'][1]}\nCorrect answer:\n{answer}"
+        )
+    return "\n\n".join(rendered)
+
+
+def prompt_for_domain(prompt, domain, test_pairs, seed):
+    """Fill the corrected prompt's few-shot placeholder for one active domain."""
+    marker = "{{FEW_SHOT_EXAMPLES}}"
+    if marker not in prompt.text:
+        return prompt, []
+    if not prompt.shots:
+        raise ValueError(f"{prompt.path.name}: few-shot placeholder requires a one-shot or eight-shot prompt")
+    examples = select_few_shot_examples(domain, prompt.chunks, prompt.shots, seed)
+    text = prompt.text.replace(marker, format_few_shot_examples(examples, prompt.format))
+    return replace(prompt, text=text), [example["id"] for example in examples]
 
 
 def completion(client, model, instructions, pair, request_options):
@@ -388,13 +493,16 @@ def lock_directory(stack, directory):
         raise ValueError(f"Another evaluation is using {directory}") from exc
 
 
-def run_prompt(client, args, prompt, directory, datasets, request_options, progress):
+def run_prompt(client, args, prompt, directory, datasets, domain_prompts, request_options, progress):
     """Evaluate one prompt and save its CSV after each completed domain."""
-    write_text(directory / "prompt.txt", prompt.text)
     rows = []
     for domain, pairs in datasets.items():
+        active_prompt = domain_prompts[domain][0]
+        domain_directory = directory / domain
+        domain_directory.mkdir(parents=True, exist_ok=True)
+        write_text(domain_directory / "prompt.txt", active_prompt.text)
         progress.set_postfix_str(domain)
-        row = evaluate_domain(client, args, domain, pairs, prompt, request_options, directory, progress)
+        row = evaluate_domain(client, args, domain, pairs, active_prompt, request_options, directory, progress)
         rows.append(row)
         tmp = directory / "results.csv.tmp"
         with tmp.open("w", newline="", encoding="utf-8") as f:
@@ -462,6 +570,10 @@ def run(args):
             selected = args.domain or ("all" if prompt.shots == 8 else "answers-students")
             domains = DOMAINS if selected == "all" else (selected,)
             datasets = {domain: load_pairs(domain, prompt.chunks, args.limit) for domain in domains}
+            domain_prompts = {
+                domain: prompt_for_domain(prompt, domain, pairs, args.few_shot_seed)
+                for domain, pairs in datasets.items()
+            }
             prompt_name = prompt.path
             if prompt_name.is_relative_to(ROOT):
                 prompt_name = prompt_name.relative_to(ROOT)
@@ -473,6 +585,10 @@ def run(args):
                 "format": prompt.format,
                 "prompt": str(prompt_name),
                 "prompt_sha256": prompt.sha256,
+                "few_shot_seed": args.few_shot_seed if "{{FEW_SHOT_EXAMPLES}}" in prompt.text else None,
+                "few_shot_examples": {
+                    domain: example_ids for domain, (_, example_ids) in domain_prompts.items()
+                },
                 "sampling": sampling,
                 "limit": args.limit,
                 "datasets": {
@@ -484,7 +600,7 @@ def run(args):
             for domain, pairs in datasets.items():
                 raw = directory / domain / "raw"
                 total_calls += sum(not (raw / f"{pair.id}.json").exists() for pair in pairs)
-            runs.append((prompt, directory, datasets))
+            runs.append((prompt, directory, datasets, domain_prompts))
 
         api_key = os.getenv("OPENAI_API_KEY")
         request_options = sampling.copy()
@@ -499,9 +615,9 @@ def run(args):
         progress = stack.enter_context(tqdm(
             total=total_calls, unit="call", desc="LLM calls", dynamic_ncols=True, disable=total_calls == 0,
         ))
-        for index, (prompt, directory, datasets) in enumerate(runs, 1):
+        for index, (prompt, directory, datasets, domain_prompts) in enumerate(runs, 1):
             progress.set_description(f"[{index}/{len(runs)}] {prompt.path.name}")
-            run_prompt(client, args, prompt, directory, datasets, request_options, progress)
+            run_prompt(client, args, prompt, directory, datasets, domain_prompts, request_options, progress)
     return run_dir
 
 

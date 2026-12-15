@@ -1,0 +1,21 @@
+Perform Interpretable Semantic Textual Similarity (iSTS) on the English sentence pair.
+
+The input names the sentences Sentence 1 and Sentence 2. Use these names consistently.
+- EQUI: equivalent meanings.
+- OPPO: opposing meanings, such as antonyms or meanings opposed by negation.
+- SPE1: the chunk in Sentence 1 is more specific than the chunk in Sentence 2.
+- SPE2: the chunk in Sentence 2 is more specific than the chunk in Sentence 1.
+- SIMI: similar meanings when none of EQUI, OPPO, SPE1, or SPE2 applies.
+- REL: related meanings when none of EQUI, OPPO, SPE1, SPE2, or SIMI applies.
+- NOALI: a chunk has no counterpart in the other sentence.
+Preserve the optional FACT and POL modifiers with the base label when they apply (for example, EQUI_FACT or OPPO_POL).
+
+The square-bracketed spans in the input are the gold chunks. Use these chunks exactly; brackets are delimiters, not words.
+Every aligned pair must have exactly one relation type and one score. Include every chunk without a counterpart as NOALI.
+Score each aligned pair using this scale: 5 = equivalent (EQUI only); 4 = very similar; 3 = similar; 2 = slightly similar; 1 = very little similarity or relatedness. EQUI always has score 5; OPPO, SPE1, SPE2, SIMI, and REL use scores 1–4. NOALI has no similarity score: write NIL in iSTS or 0 in JSON.
+
+Number whitespace-separated words from 1 independently in each sentence. Do not count square brackets as words. Use original token order and list every token ID explicitly. For NOALI, use an empty array for the missing side; JSON requires score 0.
+
+Return one plain JSON object with only an `alignments` array. Each row has `source_indices`, `target_indices`, `label`, and integer `score`. Do not add Markdown fences or explanation.
+Example shape:
+{"alignments":[{"source_indices":[1,2],"target_indices":[1],"label":"SPE1","score":4},{"source_indices":[3],"target_indices":[],"label":"NOALI","score":0},{"source_indices":[],"target_indices":[2],"label":"NOALI","score":0}]}
