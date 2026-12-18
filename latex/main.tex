@@ -3,7 +3,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[polish]{babel}
 \usepackage[margin=1.8cm,top=1.2cm]{geometry}
-\usepackage{lmodern,microtype,booktabs,listings}
+\usepackage{lmodern,microtype,booktabs,float,listings}
 \usepackage[hidelinks]{hyperref}
 \raggedbottom
 \setlength{\parindent}{0pt}
@@ -52,7 +52,7 @@ podobieństwa.
 
     \item Przygotowanie danych do nadzorowanego
     dotrenowania modeli (Supervised Fine-Tuning, SFT)
-    na podstawie anotacji udostępnionych w ramach
+    na podstawie adnotacji udostępnionych w ramach
     SemEval-2016 Task 2.
 
     \item Dotrenowanie każdego z trzech modeli metodami
@@ -75,11 +75,10 @@ podobieństwa.
     statystycznej zaobserwowanych różnic.
 \end{enumerate}
 
-Ewaluacja zostanie przeprowadzona na oficjalnych zbiorach
-testowych SemEval-2016 iSTS z domen \textit{headlines},
-\textit{images} oraz \textit{answers-students}, przy
-użyciu skryptów ewaluacyjnych udostępnionych przez
-organizatorów konkursu.
+Ewaluację przeprowadzimy na oficjalnych zbiorach testowych
+SemEval-2016 iSTS w trzech kategoriach danych. Są to
+\textit{headlines}, \textit{images} oraz \textit{answers-students}.
+Użyjemy skryptów ewaluacyjnych udostępnionych przez organizatorów konkursu.
 
 \section{Dobór modeli i plan eksperymentów}
 
@@ -119,8 +118,8 @@ uwzględniono następujące kryteria:
     infrastruktury PLGrid.
 \end{itemize}
 
-Wstępnie do eksperymentów wybrano modele Gemma 4 31B IT
-oraz Qwen3.8-27B. Oba modele wykorzystują gęstą
+Wstępnie do eksperymentów wybrano modele \textbf{Gemma 4 31B IT}
+oraz \textbf{Qwen3.8-27B}. Oba modele wykorzystują gęstą
 architekturę i posiadają zbliżoną liczbę parametrów,
 co pozwoli na porównanie skuteczności dotrenowania
 modeli z dwóch różnych rodzin o podobnej skali.
@@ -195,7 +194,7 @@ W ramach iSTS wyróżnia się dwa warianty zadania:
 
 W ramach projektu skupimy się na wariancie System Chunks.
 
-Dla każdej domeny udostępniono następujące pliki:
+Dla każdej kategorii danych udostępniono następujące pliki:
 
 \begin{itemize}
     \item \texttt{*.sent1.txt}, \texttt{*.sent2.txt} --
@@ -205,7 +204,7 @@ Dla każdej domeny udostępniono następujące pliki:
     \texttt{*.sent2.chunk.txt} --
     zdania z referencyjnym podziałem na fragmenty,
 
-    \item \texttt{*.wa} -- referencyjne anotacje
+    \item \texttt{*.wa} -- referencyjne adnotacje
     dopasowań pomiędzy fragmentami zdań.
 \end{itemize}
 
@@ -221,7 +220,7 @@ każdego zdania. Indeks 0 oznacza brak odpowiadającego
 fragmentu po danej stronie dopasowania. Jedno dopasowanie
 może obejmować kilka fragmentów z każdego zdania.
 
-Poniżej przedstawiono przykładową anotację pochodzącą
+Poniżej przedstawiono przykładową adnotację pochodzącą
 ze zbioru treningowego Images (para nr 2).
 
 \begin{lstlisting}[
@@ -230,7 +229,7 @@ ze zbioru treningowego Images (para nr 2).
     columns=fullflexible,
     keepspaces=true,
     frame=single,
-    caption={Przykładowa anotacja w formacie .wa},
+    caption={Przykładowa adnotacja w formacie .wa},
     label={lst:wa_example}
 ]
 <sentence id="2" status="">
@@ -335,7 +334,7 @@ konwerter zachowuje je podczas przekształcania danych.
 
 \subsection{Charakterystyka zbiorów danych}
 
-Zbiory danych obejmują trzy domeny:
+W SemEval-2016 iSTS wyróżniono trzy kategorie danych:
 
 \begin{itemize}
     \item \textbf{Headlines} -- pary nagłówków wiadomości
@@ -349,47 +348,32 @@ Zbiory danych obejmują trzy domeny:
     na pytania z zakresu podstaw elektryczności.
 \end{itemize}
 
-Dla każdej domeny dostępny jest osobny zbiór treningowy
-i testowy. Liczebności par zdań oraz odpowiadających
-im anotacji przedstawiono w tabeli
+Dla każdej kategorii danych dostępny jest osobny zbiór treningowy
+i testowy. Liczebności par zdań przedstawiono w tabeli
 \ref{tab:dataset_sizes}.
 
 \begin{table}[htbp]
     \centering
-    \caption{Liczebności zbiorów danych}
+    \caption{Liczebności zbiorów danych iSTS}
     \label{tab:dataset_sizes}
-    \begin{tabular}{lrrrr}
+    \begin{tabular}{lrrr}
         \toprule
-        & \multicolumn{2}{c}{Pary zdań}
-        & \multicolumn{2}{c}{Anotacje} \\
-        \cmidrule(lr){2-3}
-        \cmidrule(lr){4-5}
-        Domena & Train & Test & Train & Test \\
+        Kategoria danych & Train & Test & Łącznie \\
         \midrule
-        Headlines        & 756  & 375  & 3979  & 2040 \\
-        Images           & 750  & 375  & 4805  & 2462 \\
-        Answers-students & 330  & 344  & 1848  & 1840 \\
+        Headlines        & 756  & 375  & 1131 \\
+        Images           & 750  & 375  & 1125 \\
+        Answers-students & 330  & 344  & 674  \\
         \midrule
-        Łącznie          & 1836 & 1094 & 10632 & 6342 \\
+        Łącznie          & 1836 & 1094 & 2930 \\
         \bottomrule
     \end{tabular}
 \end{table}
-
-Przez anotację rozumiemy pojedynczy wiersz sekcji
-dopasowań w pliku \texttt{.wa}, opisujący relację
-pomiędzy fragmentami zdań lub brak dopasowania.
-Jednej parze zdań odpowiada zazwyczaj kilka anotacji.
-W domenie Headlines znacznik FACT występuje 29 razy
-w zbiorze treningowym, a POL cztery razy w treningowym
-i dwa razy w testowym.
 
 \subsection{Rozkład relacji semantycznych}
 
 W tabeli \ref{tab:label_distribution} przedstawiono
 liczebności poszczególnych typów relacji semantycznych
-w zbiorach treningowych. Anotacje zawierające dodatkowe
-znaczniki FACT i POL uwzględniono w liczebnościach
-odpowiadających im podstawowych typów relacji.
+w zbiorach treningowych.
 
 \begin{table}[htbp]
     \centering
@@ -397,7 +381,7 @@ odpowiadających im podstawowych typów relacji.
     \label{tab:label_distribution}
     \begin{tabular}{lrrrrrrr}
         \toprule
-        Domena & NOALI & EQUI & SIMI & SPE1
+        Kategoria danych & NOALI & EQUI & SIMI & SPE1
         & SPE2 & REL & OPPO \\
         \midrule
         Headlines        & 1792 & 1323 & 324 & 200 & 193 & 128 & 19 \\
@@ -411,11 +395,11 @@ odpowiadających im podstawowych typów relacji.
 
 Rozkład typów relacji jest silnie niezrównoważony.
 Relacje NOALI i EQUI stanowią odpowiednio 52,8\%
-oraz 27,7\% wszystkich anotacji treningowych,
+oraz 27,7\% wszystkich adnotacji treningowych,
 czyli łącznie około 80,5\%.
 
 Najrzadziej występującą relacją jest OPPO, stanowiąca
-jedynie około 0,6\% anotacji. W szczególności zbiór
+jedynie około 0,6\% adnotacji. W szczególności zbiór
 treningowy Images zawiera tylko trzy przykłady tej
 relacji.
 
@@ -466,7 +450,7 @@ przez pustą tablicę indeksów, natomiast oznaczenie NIL
 zastąpiono wartością liczbową 0.
 
 Poniżej przedstawiono reprezentację JSON odpowiadającą
-anotacji z listingu \ref{lst:wa_example}.
+adnotacji z listingu \ref{lst:wa_example}.
 
 \begin{lstlisting}[
     basicstyle=\small\ttfamily,
@@ -474,7 +458,7 @@ anotacji z listingu \ref{lst:wa_example}.
     columns=fullflexible,
     keepspaces=true,
     frame=single,
-    caption={Anotacja w opracowanym formacie JSON},
+    caption={Adnotacja w opracowanym formacie JSON},
     label={lst:json_example}
 ]
 {
@@ -525,6 +509,9 @@ Wybór formatu JSON uzasadniają:
     \item jednoznaczne określenie znaczenia poszczególnych
     pól za pomocą ich nazw,
 
+    \item użycie standardowego formatu danych o składni
+    dobrze znanej modelom językowym,
+
     \item możliwość wykorzystania standardowych
     mechanizmów parsowania i walidacji JSON,
 
@@ -554,14 +541,6 @@ dotrenowaniem. Pozwoli to porównać wpływ dotrenowania
 na skuteczność rozwiązania zadania przy zachowaniu
 jednakowego formatu odpowiedzi.
 
-W eksperymentach porównawczych uwzględnimy również
-prompty i formaty odpowiedzi z poprzedniego etapu projektu.
-Prompty zero-shot, one-shot i eight-shot zawierają
-odpowiednio zero, jeden i osiem przykładów. Instrukcja
-dla wariantu zero-shot JSON znajduje się w pliku
-\path{prompts/system/zero-shot.json.txt}.
-Parę zdań skrypt przekazuje w osobnej wiadomości użytkownika.
-
 \subsection{Podział danych}
 
 Oficjalne dane iSTS zawierają podział na zbiory
@@ -569,17 +548,42 @@ treningowe i testowe. Ze zbioru treningowego wydzielimy
 dodatkowo zbiór walidacyjny, który posłuży do doboru
 hiperparametrów oraz wyboru checkpointów modeli.
 
-W trakcie analizy danych zidentyfikowano cztery
-identyczne pary zdań występujące jednocześnie
-w zbiorze treningowym i testowym domeny Headlines.
-W celu ograniczenia przecieku danych (ang. data leakage)
-planujemy usunięcie tych par ze zbioru treningowego
-przy zachowaniu oryginalnego zbioru testowego.
+Podczas analizy danych zidentyfikowano cztery identyczne
+pary zdań występujące jednocześnie w zbiorze treningowym
+i testowym kategorii danych Headlines.
 
-Ten sam podział danych zostanie wykorzystany we
-wszystkich eksperymentach dotrenowania, niezależnie
-od wybranego modelu, metody treningowej oraz wartości
-ziarna losowości.
+\begin{table}[htbp]
+    \centering
+    \caption{Powtarzające się pary zdań w kategorii danych Headlines}
+    \label{tab:data_leakage}
+    \begin{tabular}{rr}
+        \toprule
+        ID w zbiorze treningowym & ID w zbiorze testowym \\
+        \midrule
+        107 & 202 \\
+        259 & 17  \\
+        272 & 174 \\
+        379 & 85  \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+W celu wyeliminowania zidentyfikowanego przecieku danych
+(ang. data leakage) wskazane pary zostaną usunięte
+ze zbioru treningowego, przy zachowaniu oryginalnego
+zbioru testowego.
+
+Następnie 10\% danych treningowych zostanie wydzielone
+na potrzeby walidacji. Przy podziale uwzględnimy
+proporcje poszczególnych kategorii danych oraz rozkład typów
+relacji semantycznych w celu uzyskania możliwie
+reprezentatywnego zbioru walidacyjnego.
+
+Podział zostanie ustalony jednokrotnie i będzie
+identyczny dla wszystkich modeli, metod dotrenowania
+oraz wartości ziarna losowości. Pozwoli to wyeliminować
+zmienność wynikającą z doboru przykładów treningowych
+i walidacyjnych podczas porównywania eksperymentów.
 
 \section{Metodyka ewaluacji i wyniki wstępne}
 
@@ -603,23 +607,11 @@ do ewaluacji modeli referencyjnych, modeli przed
 dotrenowaniem oraz modeli dotrenowanych w ramach
 projektu.
 
-Skrypt umożliwia konfigurację następujących parametrów:
-
-\begin{itemize}
-    \item identyfikator modelu i adres bazowy API,
-    \item prompt lub katalog zawierający zestaw promptów,
-    \item wariant zadania (System Chunks lub Gold Chunks),
-    \item domena danych oraz liczba ewaluowanych par zdań,
-    \item parametry generowania, m.in. temperatura,
-    ziarno losowości i maksymalna długość odpowiedzi,
-    \item liczba równolegle wykonywanych zapytań.
-\end{itemize}
-
 Proces ewaluacji przebiega następująco:
 
 \begin{enumerate}
     \item Wczytanie par zdań ze zbioru testowego
-    oraz odpowiadających im anotacji referencyjnych.
+    oraz odpowiadających im adnotacji referencyjnych.
 
     \item Wysłanie dla każdej pary zdań osobnego
     zapytania do modelu. Wybrany prompt przekazywany
@@ -630,11 +622,11 @@ Proces ewaluacji przebiega następująco:
     z metadanymi.
 
     \item Parsowanie i walidacja odpowiedzi oraz
-    konwersja do formatu \texttt{.wa} przy wykorzystaniu
+    konwersja do formatu \texttt{.wa} za pomocą
     pakietu \texttt{ists\_converter}.
 
     \item Utworzenie zbiorczego pliku predykcji
-    dla danej domeny.
+    dla danej kategorii danych.
 
     \item Obliczenie miar F1 za pomocą skryptów
     ewaluacyjnych SemEval i zapisanie wyników
@@ -705,8 +697,7 @@ słów zgodny z formatem danych SemEval: kolejne indeksy
 przypisywane są elementom rozdzielonym białymi znakami,
 niezależnie dla każdego zdania.
 
-Poniżej przedstawiono historyczny prompt zero-shot JSON,
-wykorzystany w dotychczasowej ewaluacji.
+Poniżej przedstawiono prompt zero-shot JSON użyty w ewaluacji.
 
 \begin{lstlisting}[
     basicstyle=\small\ttfamily,
@@ -714,7 +705,7 @@ wykorzystany w dotychczasowej ewaluacji.
     columns=fullflexible,
     keepspaces=true,
     frame=single,
-    caption={Historyczny prompt zero-shot JSON przed korektą},
+    caption={Prompt zero-shot JSON przed korektą},
     label={lst:zero_shot_json}
 ]
 Perform Interpretable Semantic Textual Similarity (iSTS) for the supplied English sentence pair.
@@ -759,172 +750,84 @@ Wariant one-shot wykorzystuje tę samą instrukcję,
 uzupełnioną o przykład pary zdań wraz z oczekiwaną
 odpowiedzią w opracowanym formacie JSON.
 
-W celu zachowania porównywalności z wcześniejszymi
-eksperymentami wykorzystano w nim tę samą parę zdań,
-która występowała w prompcie one-shot opracowanym
-przez zespół Jacyny.
+W dotychczasowych eksperymentach dla wszystkich trzech
+kategorii danych używaliśmy tych samych przykładów.
+W wariancie one-shot była to pierwsza para ze zbioru
+testowego Answers-students, a w eight-shot pierwszych
+osiem par. Pary te uwzględniono również przy obliczaniu
+wyników dla Answers-students.
 
-Należy zaznaczyć, że przykłady wykorzystane w promptach
-z poprzedniego etapu pochodzą ze zbioru testowego
-Answers-students. Wyniki uzyskane w tej domenie
-obejmują zatem również pary zdań przedstawione modelowi
-w treści promptu. Stanowi to ograniczenie porównania
-wyników tych eksperymentów.
+\paragraph{Zmiany po konsultacji z prowadzącym.}
+W katalogu \path{prompts/corrected/} przygotowaliśmy
+nowe instrukcje dla obu wariantów segmentacji i obu
+formatów odpowiedzi (iSTS i JSON). Wszystkie wyniki
+w tym rozdziale pochodzą z eksperymentów sprzed korekty.
 
-Po konsultacji z prowadzącym przygotowano skorygowany
-protokół promptowania opisany w pliku
-\path{prompts/README.md} i zaimplementowany w katalogu
-\path{prompts/corrected/}. Prompty jednoznacznie
-rozróżniają Sentence 1 i Sentence 2, definiują kierunek
-relacji SPE1/SPE2 (fragment jest \textbf{MORE specific}),
-podają przykłady OPPO (antonimy i negacja), a SIMI i REL
-definiują jako przypadki, w których nie pasuje żadna
-z wcześniejszych etykiet. Osobno opisują warianty
-SysChunks i GoldChunks, w tym dokładne użycie segmentacji
-w nawiasach kwadratowych w GoldChunks.
+W poprawionych wariantach few-shot skrypt wybiera przykłady ze zbioru treningowego
+tej samej kategorii co oceniana para. Pomija pary
+występujące w zbiorze testowym, również po zamianie
+kolejności zdań. Przy ustalonym ziarnie losowości każda
+para z danej kategorii otrzymuje ten sam zestaw przykładów.
+Wariant one-shot wykorzystuje pierwszy przykład z zestawu
+eight-shot. Skrypt zapisuje ziarno i identyfikatory
+przykładów w pliku \texttt{run.json}.
 
-Skala ocen jest określona poziom po poziomie: 5 oznacza
-równoznaczność i jest zarezerwowane dla EQUI; 4 oznacza
-bardzo podobne znaczenie, 3 podobne, 2 nieco podobne,
-a 1 bardzo słabe podobieństwo lub związek. Pozostałe
-typy dopasowań używają ocen 1--4. Każde dopasowanie
-otrzymuje dokładnie jeden typ i jedną ocenę. Każdy
-fragment bez odpowiednika jest oznaczony jako NOALI;
-prompt iSTS podaje przykłady braku dopasowania po obu
-stronach, z NIL jako oceną, a JSON używa pustej tablicy
-indeksów dla brakującej strony i oceny 0 wymaganej przez
-ten format.
+Nowe instrukcje określają, w którym zdaniu znajduje się
+bardziej szczegółowy fragment dla relacji SPE1 i SPE2.
+W wariancie System Chunks model najpierw dzieli zdania
+na krótkie fragmenty. W Gold Chunks zachowuje podział
+wskazany nawiasami kwadratowymi i pomija nawiasy
+przy numerowaniu słów.
 
-Instrukcja formatu wyjściowego określa kolejność linii
-bloku \texttt{<sentence>}, listowanie każdego słowa
-i numeru osobno oraz zakazuje zakresów indeksów
-(np. należy wypisać \texttt{8 9 10}, a nie
-\texttt{8-10}). Odpowiedź ma zawierać wyłącznie blok
-\texttt{<sentence>...</sentence>}. Przykłady few-shot są
-prezentowane jako Example, Sentence 1, Sentence 2
-i Correct answer, bez komentarzy plikowych \texttt{.wa}.
+Każde dopasowanie otrzymuje jeden typ i jedną ocenę.
+Ocena 5 jest zarezerwowana dla EQUI. Pozostałe dopasowania
+otrzymują oceny od 1 do 4. W przypadku NOALI jedna strona
+musi być pusta. W formacie iSTS oznacza się ją zerem,
+a zamiast oceny wpisuje się NIL. W formacie JSON pustej
+stronie odpowiada pusta tablica indeksów, a polu
+\texttt{score} przypisuje się wartość 0.
 
-W nowych ewaluacjach warianty few-shot korzystają
-z deterministycznie wybranych przykładów treningowych
-właściwej domeny. Jeden zestaw przykładów jest wspólny
-dla wszystkich par testowych danej domeny. Pary
-treningowe występujące również w teście są wykluczane,
-a ziarno i identyfikatory przykładów zapisuje skrypt
-w konfiguracji uruchomienia. Dotychczasowych wyników
-uzyskanych przy użyciu starych promptów nie przeliczono;
-porównując je z nowymi wynikami, należy uwzględnić
-zmianę instrukcji i protokołu doboru przykładów. Tabele
-wyników przedstawione w niniejszym raporcie dotyczą
-historycznych promptów i nie odzwierciedlają jeszcze
-działania wersji \texttt{prompts/corrected/}.
-
-\clearpage
-Poniżej zamieszczono pełny prompt zero-shot iSTS dla
-wariantu System Chunks z katalogu
-\path{prompts/corrected/system/}. Pokazuje on
-skorygowane definicje, skalę ocen i format wyjściowy.
-Wariant Gold Chunks zawiera analogiczne instrukcje,
-uzupełnione o zachowanie segmentacji oznaczonej
-nawiasami kwadratowymi.
-
-\begin{lstlisting}[
+\lstinputlisting[
     basicstyle=\small\ttfamily,
     breaklines=true,
     columns=fullflexible,
     keepspaces=true,
+    literate={–}{{\textendash}}1,
     frame=single,
     caption={Skorygowany prompt zero-shot iSTS dla System Chunks},
     label={lst:corrected_zero_shot_ists}
-]
-Perform Interpretable Semantic Textual Similarity (iSTS) on the English sentence pair.
-
-The input names the sentences Sentence 1 and Sentence 2. Use these names consistently.
-- EQUI: equivalent meanings.
-- OPPO: opposing meanings, such as antonyms or meanings opposed by negation.
-- SPE1: the chunk in Sentence 1 is MORE specific than the chunk in Sentence 2.
-- SPE2: the chunk in Sentence 2 is MORE specific than the chunk in Sentence 1.
-- SIMI: similar meanings when none of EQUI, OPPO, SPE1, or SPE2 applies.
-- REL: related meanings when none of EQUI, OPPO, SPE1, SPE2, or SIMI applies.
-- NOALI: a chunk has no counterpart in the other sentence.
-Preserve the optional FACT and POL modifiers with the base label when they apply.
-
-Split each sentence into short, meaningful chunks before aligning. Never treat a whole sentence as one chunk.
-Every aligned pair must have exactly one relation type and one score. Include every chunk without a counterpart as NOALI.
-Score each aligned pair using this scale: 5 = equivalent (EQUI only); 4 = very similar; 3 = similar; 2 = slightly similar; 1 = very little similarity or relatedness. EQUI always has score 5; OPPO, SPE1, SPE2, SIMI, and REL use scores 1-4. NOALI has no similarity score: write NIL in iSTS.
-
-Number whitespace-separated words from 1 independently in each sentence. Do not count square brackets as words. Write every word ID explicitly (for example, 8 9 10, never 8-10).
-
-Return only one complete <sentence>...</sentence> block, without Markdown, comments outside the block, or explanation. Its lines must follow this order:
-1. Open the block with <sentence id="..." status="">.
-2. In <source> and <translation>, list each sentence's words in order, one word per line as ID word :.
-3. In <alignment>, write each row as Sentence1_IDs <==> Sentence2_IDs // LABEL // SCORE.
-4. Close </alignment> and </sentence>.
-
-Example alignment rows:
-1 2 <==> 1 // EQUI // 5
-3 <==> 0 // NOALI // NIL
-0 <==> 4 // NOALI // NIL
-
-Return the sentence words in their original order in the source and translation lists, and include one alignment row for each aligned or unaligned chunk.
-\end{lstlisting}
-
+]{../prompts/corrected/system/zero-shot.ists.txt}
 
 \subsection{Konwersja i walidacja predykcji}
 
 Skrypt ewaluacyjny obsługuje trzy formaty odpowiedzi:
+oryginalny format iSTS (.wa), format JSON z poprzedniego
+etapu projektu oraz opracowany przez nas format JSON.
 
-\begin{itemize}
-    \item oryginalny format iSTS (\texttt{.wa}),
-    \item format JSON opracowany w poprzednim
-    etapie projektu,
-    \item własny format JSON opisany w sekcji
-    dotyczącej przygotowania danych.
-\end{itemize}
+Konwerter sprawdza strukturę odpowiedzi, zakres indeksów
+słów, poprawność etykiet relacji i ocen podobieństwa,
+a następnie odtwarza adnotację \texttt{.wa} na podstawie
+predykcji oraz oryginalnych zdań wejściowych.
 
-Odpowiedzi w każdym z tych formatów przekształcane
-są do wspólnej reprezentacji dopasowań. Następnie
-konwerter odtwarza kompletną anotację \texttt{.wa},
-wykorzystując oryginalną treść zdań wejściowych.
+W przypadku niepowodzenia konwersji odpowiedź zapisywana
+jest wraz z przyczyną błędu, a do ewaluacji przekazywana
+jest pusta sekcja dopasowań. Dzięki temu błędne odpowiedzi
+są uwzględniane w końcowych wynikach.
 
-Podczas konwersji sprawdzana jest m.in.:
-
-\begin{itemize}
-    \item poprawność składni odpowiedzi,
-    \item obecność wymaganych pól lub sekcji,
-    \item zgodność indeksów z liczbą słów
-    w zdaniach wejściowych,
-    \item poprawność etykiet relacji semantycznych,
-    \item poprawność wartości ocen podobieństwa,
-    \item zgodność struktury dopasowania
-    z przypisaną etykietą.
-\end{itemize}
-
-Jeżeli odpowiedzi nie można przekonwertować do formatu
-\texttt{.wa}, zostaje ona odrzucona i zapisana wraz
-z informacją o przyczynie błędu. Dla danej pary zdań
-generowana jest wówczas anotacja z pustą sekcją
-dopasowań.
-
-Dzięki temu pary, dla których model wygenerował
-niepoprawną odpowiedź, nie są pomijane podczas
-obliczania miar jakości.
-
-W przedstawionych eksperymentach nie stosowano
-ręcznych poprawek odpowiedzi modeli.
-
-
+W przeprowadzonych eksperymentach nie stosowano ręcznych
+poprawek odpowiedzi modeli.
 \subsection{Miary oceny}
 
 Do oceny skuteczności modeli wykorzystano skrypty
-ewaluacyjne stosowane w zadaniu iSTS oraz
-w poprzednim etapie projektu:
+ewaluacyjne stosowane w zadaniu iSTS oraz w poprzednim
+etapie projektu:
 
 \begin{itemize}
     \item \texttt{evalF1\_no\_penalty.pl},
     \item \texttt{evalF1\_penalty.pl}.
 \end{itemize}
 
-Skrypty porównują wygenerowane dopasowania z anotacjami
+Skrypty porównują wygenerowane dopasowania z adnotacjami
 referencyjnymi i pozwalają wyznaczyć następujące miary:
 
 \begin{itemize}
@@ -942,34 +845,17 @@ referencyjnymi i pozwalają wyznaczyć następujące miary:
     podobieństwa.
 \end{itemize}
 
-Wyniki F1 Type + Score raportowane są dla obu
-wariantów ewaluatora: penalty oraz no penalty.
-Pozostałe miary pochodzą z wariantu no penalty.
-
-Za główną miarę porównawczą przyjęto F1 Type + Score
-w wariancie no penalty, ponieważ uwzględnia ona
-wszystkie trzy elementy rozwiązania zadania:
-dopasowanie fragmentów, typ relacji semantycznej
-oraz ocenę podobieństwa.
-
-Oprócz wyników dla poszczególnych domen obliczane są
-wyniki zbiorcze (ang. pooled scores). W tym celu
-predykcje oraz anotacje referencyjne ze wszystkich
-trzech domen łączone są w jeden zbiór, dla którego
-ponownie uruchamiane są skrypty ewaluacyjne.
-
-Wynik zbiorczy nie jest zatem średnią arytmetyczną
-wartości F1 uzyskanych dla poszczególnych domen.
-
-Dodatkowo raportowany jest odsetek odrzuconych
-odpowiedzi, pozwalający ocenić zdolność modelu
-do generowania predykcji w wymaganym formacie.
+Oba skrypty różnią się sposobem obliczania miary
+F1 Type + Score. Wariant \textit{penalty} łagodniej
+traktuje wybrane niezgodności typów relacji
+semantycznych, natomiast wariant \textit{no penalty}
+nie uwzględnia tych wyjątków.
 
 
 \subsection{Ewaluacja modelu GPT-6.1 Sol}
 
 W ramach pierwszego etapu eksperymentów przeprowadzono
-pełną ewaluację modelu GPT-6.1 Sol firmy OpenAI
+pełną ewaluację modelu GPT-6.1 Sol
 w wariancie System Chunks.
 
 Model przetestowano na wszystkich 1094 parach zdań
@@ -980,9 +866,9 @@ wariantów promptów przedstawionych w tabeli
 Łącznie uzyskano 7658 odpowiedzi modelu.
 
 
-\subsubsection{Wyniki dla domeny Answers-students}
+\subsubsection{Wyniki dla kategorii danych Answers-students}
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Wyniki GPT-6.1 Sol -- Answers-students}
@@ -1017,9 +903,9 @@ wariantów promptów przedstawionych w tabeli
 \end{table}
 
 
-\subsubsection{Wyniki dla domeny Images}
+\subsubsection{Wyniki dla kategorii danych Images}
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Wyniki GPT-6.1 Sol -- Images}
@@ -1057,9 +943,9 @@ wariantów promptów przedstawionych w tabeli
 \end{table}
 
 
-\subsubsection{Wyniki dla domeny Headlines}
+\subsubsection{Wyniki dla kategorii danych Headlines}
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Wyniki GPT-6.1 Sol -- Headlines}
@@ -1096,7 +982,7 @@ wariantów promptów przedstawionych w tabeli
 
 \subsubsection{Wyniki zbiorcze}
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Wyniki zbiorcze GPT-6.1 Sol dla 1094 par zdań}
@@ -1130,37 +1016,24 @@ wariantów promptów przedstawionych w tabeli
     \end{tabular}
 \end{table}
 
-Najwyższe wyniki zbiorcze dla wszystkich raportowanych
-miar uzyskano przy zastosowaniu promptu
-\texttt{eight-shot.ists}. Wartość F1 Type + Score
-w wariancie no penalty wyniosła 0,6372.
+Najwyższy wynik zbiorczy F1 Type + Score (no penalty)
+uzyskano dla promptu \texttt{eight-shot.ists} (0,6372).
+Wyjątkiem był zbiór Images, dla którego najlepszy
+wynik osiągnięto w wariancie \texttt{zero-shot.ists}.
 
-Największą poprawę względem pozostałych wariantów
-zaobserwowano w domenie Answers-students. W domenie
-Images najwyższą wartość F1 Type + Score
-(no penalty) uzyskano natomiast dla promptu
-\texttt{zero-shot.ists}.
-
-Wśród wariantów wykorzystujących format JSON najlepszy
-wynik zbiorczy uzyskał prompt
+Spośród wariantów JSON najlepszy wynik uzyskał
 \texttt{one-shot.jacyna-json} (0,6036).
+Opracowane przez nas prompty \texttt{zero-shot.json}
+i \texttt{one-shot.json} osiągnęły niższe wyniki,
+odpowiednio 0,5880 i 0,5910.
 
-Opracowane przez nas warianty \texttt{zero-shot.json}
-oraz \texttt{one-shot.json} uzyskały odpowiednio
-0,5880 i 0,5910. Uproszczenie reprezentacji JSON
-nie przełożyło się zatem na poprawę jakości predykcji
-względem wariantów JSON z poprzedniego etapu projektu.
-
-Wszystkie odpowiedzi wygenerowane w czterech wariantach
-JSON zostały jednak poprawnie przekonwertowane do
-formatu \texttt{.wa}, co jest istotne z punktu widzenia
-automatyzacji ewaluacji oraz przygotowania danych
-do nadzorowanego dotrenowania.
+We wszystkich czterech wariantach JSON poprawnie
+przekonwertowano 100\% odpowiedzi do formatu \texttt{.wa}.
 
 
 \subsection{Ewaluacja modelu Claude Opus 5.5}
 
-Dla modelu Claude Opus 5.5 firmy Anthropic
+Dla modelu Claude Opus 5.5
 przeprowadzono dotychczas pełną ewaluację w wariancie
 System Chunks z wykorzystaniem promptu
 \texttt{eight-shot.ists}.
@@ -1168,8 +1041,7 @@ System Chunks z wykorzystaniem promptu
 Przetestowano wszystkie 1094 pary zdań ze zbioru
 testowego. Ewaluacja pozostałych wariantów promptów
 nie została jeszcze przeprowadzona ze względu na
-wyczerpanie środków dostępnych w ramach usługi
-pośredniczącej w dostępie do API.
+wyczerpanie środków miesięcznych dostępnych w ramach używanego LLM proxy.
 
 \begin{table}[htbp]
     \centering
@@ -1178,7 +1050,7 @@ pośredniczącej w dostępie do API.
     \label{tab:opus_results}
     \begin{tabular}{lrrrrr}
         \toprule
-        Domena
+        Kategoria danych
         & F1 Score
         & F1 Type
         & \shortstack{F1 Type + Score\\(no penalty)}
@@ -1204,251 +1076,207 @@ Claude Opus 5.5 uzyskał wynik zbiorczy F1 Type + Score
 GPT-6.1 Sol dla tego samego promptu o 0,0358.
 
 Wyższe wartości F1 Type + Score uzyskano we wszystkich
-trzech domenach, przy czym największa różnica wystąpiła
-w domenie Headlines.
+trzech kategoriach danych, przy czym największa różnica wystąpiła
+w kategorii danych Headlines.
 
 Jednocześnie model wygenerował 26 odpowiedzi, których
 nie udało się przekonwertować do wymaganego formatu.
 Stanowiły one 2,38\% wszystkich odpowiedzi.
 
-Przedstawione porównanie dotyczy pojedynczych
-przebiegów inferencji i nie pozwala jeszcze ocenić
-istotności statystycznej zaobserwowanych różnic.
 
+\subsection{Ewaluacja modelu Gemma 4 31B IT}
+\label{sec:gemma_evaluation}
+
+Model Gemma 4 31B IT uruchomiono w środowisku Google
+Colab przy użyciu vLLM oraz przygotowanego wcześniej
+notebooka \path{colab_ists_eval.ipynb}.
+
+Dotychczas zakończono ewaluację pięciu wariantów promptów
+na pełnym zbiorze testowym. Dla wariantu
+\texttt{zero-shot.jacyna-json} uzyskano wyniki dla 1053
+z 1094 par zdań. Ewaluacja wariantu
+\texttt{zero-shot.json} nie została jeszcze rozpoczęta.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Wyniki Gemma 4 31B IT -- F1 Type + Score (no penalty)}
+    \label{tab:gemma_baseline}
+    \begin{tabular}{lrrrrr}
+        \toprule
+        Prompt & Pary & Answers & Images & Headlines & Zbiorczo \\
+        \midrule
+        \texttt{zero-shot.ists}
+            & 1094 & 0,0638 & 0,1106 & 0,1756 & 0,1164 \\
+        \texttt{one-shot.ists}
+            & 1094 & 0,0873 & 0,1447 & 0,2077 & 0,1467 \\
+        \texttt{zero-shot.jacyna-json}
+            & 1053 & 0,4399 & 0,3912 & 0,4654$^*$ & 0,4305$^*$ \\
+        \texttt{one-shot.jacyna-json}
+            & 1094 & 0,4628 & \textbf{0,5183} & 0,4899 & 0,4915 \\
+        \texttt{zero-shot.json}
+            & -- & -- & -- & -- & -- \\
+        \texttt{one-shot.json}
+            & 1094 & 0,2768 & 0,2990 & 0,3450 & 0,3055 \\
+        \texttt{eight-shot.ists}
+            & 1094 & \textbf{0,5278} & 0,5174
+            & \textbf{0,5102} & \textbf{0,5188} \\
+        \bottomrule
+    \end{tabular}
+
+    \smallskip
+    $^*$ Wyniki częściowe -- 334 z 375 par w zbiorze Headlines.
+\end{table}
+
+Podobnie jak w przypadku GPT-6.1 Sol, najwyższy wynik
+zbiorczy uzyskano dla promptu \texttt{eight-shot.ists}
+(0,5188). Wyniki wariantów zero-shot i one-shot
+w formacie iSTS były znacznie niższe i wyniosły
+odpowiednio 0,1164 i 0,1467.
+
+Spośród ukończonych wariantów JSON najlepszy wynik
+uzyskano dla \texttt{one-shot.jacyna-json} (0,4915).
+Opracowany przez nas wariant \texttt{one-shot.json}
+uzyskał wynik 0,3055.
+
+Na wynikach Gemmy w dużej mierze zaważyły problemy
+z numerowaniem słów oraz generowaniem odpowiedzi
+zgodnych z wymaganym formatem, opisane w kolejnej
+sekcji.
 
 \subsection{Analiza niepoprawnych odpowiedzi}
 
-W dotychczasowych eksperymentach odrzucono łącznie
-152 odpowiedzi modeli GPT-6.1 Sol oraz Claude Opus 5.5.
-Przeprowadzono analizę zapisanych odpowiedzi w celu
-określenia przyczyn niepowodzenia konwersji.
+W przebiegach GPT-6.1 Sol i Claude Opus 5.5 odrzucono 152 odpowiedzi.
+Ich rozkład przedstawiono w tabeli \ref{tab:rejected_responses}.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
     \small
     \caption{Liczba odrzuconych odpowiedzi modeli}
     \label{tab:rejected_responses}
     \begin{tabular}{llrrrrr}
         \toprule
-        Model & Prompt
-        & Answers
-        & Images
-        & Headlines
-        & Razem
-        & Odsetek \\
+        Model & Prompt & Answers & Images & Headlines
+        & Razem & Odsetek \\
         \midrule
-        GPT-6.1 Sol
-            & \texttt{zero-shot.ists}
+        GPT-6.1 Sol & \texttt{zero-shot.ists}
             & 62 & 0 & 1 & 63 & 5,76\% \\
-        GPT-6.1 Sol
-            & \texttt{one-shot.ists}
+        GPT-6.1 Sol & \texttt{one-shot.ists}
             & 61 & 0 & 2 & 63 & 5,76\% \\
-        GPT-6.1 Sol
-            & \texttt{eight-shot.ists}
+        GPT-6.1 Sol & \texttt{eight-shot.ists}
             & 0 & 0 & 0 & 0 & 0,00\% \\
-        GPT-6.1 Sol
-            & 4 warianty JSON
+        GPT-6.1 Sol & 4 warianty JSON
             & 0 & 0 & 0 & 0 & 0,00\% \\
-        Claude Opus 5.5
-            & \texttt{eight-shot.ists}
+        Claude Opus 5.5 & \texttt{eight-shot.ists}
             & 4 & 6 & 16 & 26 & 2,38\% \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-W przypadku czterech wariantów JSON modelu GPT-6.1 Sol
-odsetek odrzuconych odpowiedzi obliczono dla 4376
-predykcji. Pozostałe wiersze dotyczą pojedynczych
-wariantów promptów obejmujących po 1094 predykcje.
+\paragraph{GPT-6.1 Sol.}
+Przyczyną odrzucenia wszystkich 126 odpowiedzi były
+indeksy wykraczające poza zakres numeracji słów
+w zdaniach wejściowych. W 125 przypadkach model
+oddzielił znak interpunkcyjny od słowa, np. przypisując
+osobne indeksy elementom \texttt{paths} i \texttt{.}
+zamiast jednego indeksu dla \texttt{paths.}.
+W pozostałym przypadku rozdzielił element \texttt{1is}.
 
+Problem wynikał z nieprecyzyjnej instrukcji numerowania
+słów w promptach iSTS. W wariancie eight-shot, zawierającym
+przykłady poprawnej numeracji, oraz we wszystkich
+wariantach JSON nie odnotowano odrzuconych odpowiedzi.
+Nie wyklucza to jednak błędów numerowania, w których
+indeksy pozostają w dopuszczalnym zakresie.
 
-\subsubsection{Błędy numerowania słów -- GPT-6.1 Sol}
+\paragraph{Claude Opus 5.5.}
+W 22 odpowiedziach model nieprawidłowo zastosował
+etykietę NOALI, wskazując fragmenty po obu stronach
+dopasowania, np.:
 
-Wszystkie 126 odrzuconych odpowiedzi modelu GPT-6.1 Sol
-zawierało co najmniej jeden indeks wykraczający poza
-zakres indeksów zdania wejściowego.
-
-W 125 przypadkach przyczyną było oddzielenie znaków
-interpunkcyjnych od słów, do których były dołączone.
-W pozostałym przypadku model rozdzielił występujący
-w danych wejściowych element \texttt{1is} na dwa
-elementy: \texttt{1} oraz \texttt{is}.
-
-Przykładem jest para nr 318 ze zbioru Answers-students,
-w której pierwsze zdanie ma następującą postać:
-
-\begin{quote}
-    \textit{Both components need to be in closed paths.}
-\end{quote}
-
-Zgodnie z numeracją stosowaną w danych SemEval
-zdanie zawiera osiem elementów rozdzielonych białymi
-znakami.
-
-\begin{lstlisting}[
-    basicstyle=\small\ttfamily,
-    frame=single,
-    caption={Prawidłowa numeracja słów}
-]
-1 Both :
-2 components :
-3 need :
-4 to :
-5 be :
-6 in :
-7 closed :
-8 paths. :
-\end{lstlisting}
-
-Model wygenerował natomiast następujący fragment
-odpowiedzi:
-
-\begin{lstlisting}[
-    basicstyle=\small\ttfamily,
-    frame=single,
-    caption={Błędna numeracja wygenerowana przez GPT-6.1 Sol}
-]
-7 closed :
-8 paths :
-9 . :
-\end{lstlisting}
-
-W sekcji dopasowań pojawiło się następnie odwołanie
-do nieistniejącego indeksu 9:
-
-\begin{lstlisting}[
-    basicstyle=\small\ttfamily,
-    frame=single
-]
-9 <==> 0 // NOALI // 0
-\end{lstlisting}
-
-W konsekwencji odpowiedź została odrzucona przez
-konwerter. Jeżeli rozdzielenie znaku interpunkcyjnego
-nastąpi wcześniej w zdaniu, błędnej numeracji mogą
-podlegać również wszystkie kolejne słowa.
-
-Problem występował przede wszystkim w domenie
-Answers-students, w której odnotowano 123 spośród
-126 odrzuconych odpowiedzi.
-
-W wariantach \texttt{zero-shot.ists} oraz
-\texttt{one-shot.ists} instrukcja określała konieczność
-numerowania słów, jednak nie definiowała jednoznacznie
-sposobu traktowania znaków interpunkcyjnych.
-
-Prompt \texttt{eight-shot.ists} zawierał dodatkowe
-przykłady przedstawiające prawidłową numerację słów
-z dołączonymi znakami interpunkcyjnymi. W tym
-wariancie nie odrzucono żadnej odpowiedzi.
-
-W opracowanych przez nas promptach JSON zastosowano
-natomiast jawną instrukcję numerowania elementów
-rozdzielonych białymi znakami.
-
-Należy zauważyć, że walidacja zakresu indeksów nie
-pozwala wykryć wszystkich błędów numerowania.
-Nieprawidłowe przypisanie indeksu do słowa może
-pozostać niewykryte, jeżeli indeks mieści się
-w dopuszczalnym zakresie.
-
-
-\subsubsection{Błędy relacji NOALI -- Claude Opus 5.5}
-
-W przypadku modelu Claude Opus 5.5 dominującą przyczyną
-odrzucenia odpowiedzi było nieprawidłowe wykorzystanie
-etykiety NOALI.
-
-W 22 odpowiedziach model przypisał tę etykietę
-dopasowaniom zawierającym niepuste listy indeksów
-po obu stronach.
-
-Przykładem jest następujący fragment odpowiedzi
-wygenerowanej dla pary nr 5 ze zbioru Images:
-
-\begin{lstlisting}[
-    basicstyle=\small\ttfamily,
-    frame=single,
-    breaklines=true
-]
+\begin{lstlisting}[basicstyle=\small\ttfamily,frame=single]
 6 7 8 <==> 5 6 7 // NOALI // NIL
 \end{lstlisting}
 
-Etykieta NOALI oznacza brak odpowiadającego fragmentu
-w drugim zdaniu. W związku z tym dokładnie jedna
-strona takiego dopasowania powinna być oznaczona
-indeksem 0.
+Podobny błąd występuje w szablonie odpowiedzi zawartym
+w oryginalnym prompcie \texttt{eight-shot.ists},
+co mogło przyczynić się do jego powielania przez model.
 
-Analiza promptu \texttt{eight-shot.ists} wykazała,
-że jego szablon odpowiedzi zawiera przykład
-niezgodny z powyższą zasadą:
+Pozostałe cztery odpowiedzi zostały przerwane przez
+dostawcę API i oznaczone jako \texttt{content\_filter}
+z kategorią \texttt{reasoning\_extraction}.
 
-\begin{lstlisting}[
-    basicstyle=\small\ttfamily,
-    frame=single,
-    breaklines=true
-]
-2 <==> 1 2 3 // NOALI // 0 // ... <==> ...
-\end{lstlisting}
+\paragraph{Gemma 4 31B IT.}
 
-Może to stanowić jedną z przyczyn występowania błędu.
-Nie można jednak jednoznacznie przypisać problemu
-treści promptu, ponieważ GPT-6.1 Sol, wykorzystując
-tę samą instrukcję, nie wygenerował odpowiedzi
-odrzuconych przez konwerter.
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Odrzucone odpowiedzi modelu Gemma 4 31B IT}
+    \label{tab:gemma_rejected}
+    \begin{tabular}{lrrrrrr}
+        \toprule
+        Prompt & Answers & Images & Headlines
+        & Razem & Odsetek & Błędny JSON \\
+        \midrule
+        \texttt{zero-shot.ists}
+            & 120 & 130 & 139 & 389 & 35,56\% & -- \\
+        \texttt{one-shot.ists}
+            & 166 & 167 & 150 & 483 & 44,15\% & -- \\
+        \texttt{zero-shot.jacyna-json}
+            & 33 & 141 & 16$^*$ & 190$^*$ & 18,04\%$^*$ & 152$^*$ \\
+        \texttt{one-shot.jacyna-json}
+            & 25 & 31 & 50 & 106 & 9,69\% & 15 \\
+        \texttt{one-shot.json}
+            & 51 & 47 & 75 & 173 & 15,81\% & 0 \\
+        \texttt{eight-shot.ists}
+            & 16 & 33 & 25 & 74 & 6,76\% & -- \\
+        \bottomrule
+    \end{tabular}
 
+    \smallskip
+    $^*$ Wyniki częściowe dla 1053 odpowiedzi.
+\end{table}
 
-\subsubsection{Odpowiedzi przerwane przez dostawcę API}
+W przypadku Gemmy zaobserwowano trzy główne rodzaje błędów:
 
-Pozostałe cztery odrzucone odpowiedzi modelu Claude
-Opus 5.5 zostały przerwane przez dostawcę API.
+\begin{itemize}
+    \item niepoprawne stosowanie etykiety NOALI,
+    w szczególności wskazywanie indeksów po obu stronach
+    dopasowania,
 
-W metadanych odpowiedzi odnotowano
-\texttt{finish\_reason=content\_filter} oraz
-\texttt{stop\_reason=refusal}. Dostawca sklasyfikował
-te przypadki jako \texttt{reasoning\_extraction}.
+    \item błędne numerowanie słów, w tym przypisywanie
+    pojedynczego indeksu całym fragmentom zdań oraz
+    oddzielanie znaków interpunkcyjnych,
 
-Zwrócone odpowiedzi zawierały jedynie początkowe
-znaki oczekiwanej struktury, w związku z czym
-nie mogły zostać przekonwertowane do formatu
-\texttt{.wa}.
+    \item błędy składniowe odpowiedzi w formacie iSTS
+    oraz JSON.
+\end{itemize}
 
-Dokładna przyczyna zaklasyfikowania tych zapytań
-przez dostawcę API nie jest znana.
+W wariantach \texttt{zero-shot.ists} i
+\texttt{one-shot.ists} błędy numerowania całych fragmentów
+wykryto odpowiednio w 684 z 705 oraz 518 z 611 odpowiedzi
+zaakceptowanych przez konwerter. Ponieważ indeksy te
+mogły mieścić się w dopuszczalnym zakresie, błędne
+dopasowania trafiały do ewaluacji.
 
-
-\subsubsection{Wpływ odrzuconych odpowiedzi na wyniki}
-
-Każda odrzucona odpowiedź zastępowana była anotacją
-z pustą sekcją dopasowań. Pojedynczy niepoprawny
-wiersz mógł zatem skutkować odrzuceniem całej predykcji,
-nawet jeżeli pozostałe dopasowania były poprawne.
-
-Taki sposób postępowania powoduje, że błędy
-formatowania wpływają na końcowe wartości F1.
-Uzyskane wyniki uwzględniają więc zarówno zdolność
-modelu do rozwiązywania zadania iSTS, jak i jego
-zdolność do generowania odpowiedzi zgodnych
-z wymaganą reprezentacją.
-
-W przeciwieństwie do poprzedniego etapu projektu
-w przedstawionych eksperymentach nie stosowano
-ręcznych poprawek wygenerowanych odpowiedzi.
-
+W przypadku własnego promptu \texttt{one-shot.json}
+wszystkie odpowiedzi były poprawne składniowo.
+Odrzucono jednak 173 odpowiedzi ze względu na
+niepoprawne indeksy lub strukturę dopasowań.
 
 \subsection{Porównanie z wynikami poprzedniego etapu projektu}
 
 W tabeli \ref{tab:previous_comparison} zestawiono
 wyniki GPT-5.1 uzyskane przez zespół Jacyny
-z wynikami GPT-6.1 Sol oraz Claude Opus 5.5.
+z wynikami GPT-6.1 Sol, Claude Opus 5.5 i Gemmy 4 31B IT.
 
 Porównanie dotyczy wariantu System Chunks,
 promptu \texttt{eight-shot.ists} oraz miary
 F1 Type + Score (no penalty).
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
-    \caption{Porównanie wyników modeli referencyjnych}
+    \caption{Porównanie wyników modeli dla promptu \texttt{eight-shot.ists}}
     \label{tab:previous_comparison}
     \begin{tabular}{lrrrr}
         \toprule
@@ -1467,20 +1295,25 @@ F1 Type + Score (no penalty).
             & \textbf{0,6851}
             & \textbf{0,6875}
             & \textbf{0,6733} \\
+        Gemma 4 31B IT
+            & 0,5278 & 0,5174 & 0,5102 & 0,5185 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
 Ze względu na brak wyników zbiorczych dla połączonych
-domen w sprawozdaniu z poprzedniego etapu projektu
+kategorii danych w sprawozdaniu z poprzedniego etapu projektu
 w powyższej tabeli wykorzystano średnią arytmetyczną
-wyników poszczególnych domen.
+wyników poszczególnych kategorii danych.
 
-Oba współczesne modele uzyskały wyższe wartości
-F1 Type + Score we wszystkich trzech domenach.
+GPT-6.1 Sol i Claude Opus 5.5 uzyskały wyższe wyniki niż GPT-5.1
+we wszystkich trzech kategoriach danych.
 
 Średni wynik GPT-6.1 Sol jest wyższy od wyniku GPT-5.1
 o 0,1202, natomiast wynik Claude Opus 5.5 o 0,1569.
+Średnia Gemmy była wyższa od wyniku GPT-5.1 o 0,0021.
+Gemma uzyskała wyższe wyniki w Answers-students i Images
+oraz niższy wynik w Headlines.
 
 Należy jednak uwzględnić różnice w procedurach
 ewaluacyjnych. W poprzednim etapie projektu stosowano
@@ -1489,162 +1322,20 @@ w obecnych eksperymentach konwersja i ewaluacja
 przebiegały automatycznie.
 
 
-\subsection{Ewaluacja modeli uruchamianych lokalnie}
-
-W celu przeprowadzenia ewaluacji modeli o publicznie
-dostępnych wagach przygotowano notebook
-\texttt{colab\_ists\_eval.ipynb}, umożliwiający
-uruchomienie modelu w środowisku Google Colab.
-
-Notebook realizuje następujące operacje:
-
-\begin{enumerate}
-    \item Sprawdzenie dostępnych zasobów GPU.
-
-    \item Instalacja zależności projektu oraz vLLM.
-
-    \item Pobranie wybranego modelu i uruchomienie
-    serwera inferencyjnego vLLM.
-
-    \item Konfiguracja eksperymentu, obejmująca wybór
-    promptów, domen oraz liczby par zdań.
-
-    \item Uruchomienie skryptu
-    \texttt{evaluate\_ists.py} z adresem lokalnego
-    serwera vLLM jako adresem bazowym API.
-
-    \item Zapisanie odpowiedzi i wyników ewaluacji
-    na Dysku Google.
-\end{enumerate}
-
-Przygotowano również notebook
-\texttt{ists\_results.ipynb}, który na podstawie
-zapisanych wyników eksperymentów generuje tabele
-dla poszczególnych domen, oblicza wyniki zbiorcze
-oraz przedstawia statystyki odrzuconych odpowiedzi.
-
-Oba notebooki korzystają z tego samego skryptu
-ewaluacyjnego i konwerterów co eksperymenty
-z modelami komercyjnymi.
-
-Dotychczas rozpoczęto eksperymenty z modelem
-Gemma 4 31B IT w środowisku Google Colab.
-W dalszej części projektu ewaluacja modeli
-przeznaczonych do dotrenowania zostanie przeniesiona
-na klaster Obeliks.
-
-
-\subsubsection{Wyniki modelu Gemma 4 31B IT}
-
-% Sekcja do uzupełnienia po zakończeniu ewaluacji Gemmy.
-% Należy podać wykorzystaną konfigurację modelu,
-% precyzję wag oraz parametry generowania.
-
-\begin{table}[htbp]
-    \centering
-    \small
-    \caption{Wstępne wyniki modelu Gemma 4 31B IT}
-    \label{tab:gemma_baseline}
-    \begin{tabular}{lrrrrr}
-        \toprule
-        Domena
-        & F1 Score
-        & F1 Type
-        & \shortstack{F1 Type + Score\\(no penalty)}
-        & \shortstack{F1 Type + Score\\(penalty)}
-        & Odrzucone \\
-        \midrule
-        Answers-students & -- & -- & -- & -- & -- \\
-        Images           & -- & -- & -- & -- & -- \\
-        Headlines        & -- & -- & -- & -- & -- \\
-        \midrule
-        Zbiorczo         & -- & -- & -- & -- & -- \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-Ewaluacja modelu jest w toku.
-
-
-\subsection{Wnioski z dotychczasowych eksperymentów}
-
-Przeprowadzone eksperymenty pozwalają sformułować
-następujące wstępne wnioski:
-
-\begin{itemize}
-    \item Spośród dotychczas przetestowanych konfiguracji
-    najwyższy wynik zbiorczy F1 Type + Score
-    (no penalty) uzyskał Claude Opus 5.5
-    z promptem eight-shot (0,6730).
-
-    \item GPT-6.1 Sol osiągnął najwyższą skuteczność
-    zbiorczą przy wykorzystaniu ośmiu przykładów
-    rozwiązania zadania w treści promptu.
-
-    \item Wykorzystanie większej liczby przykładów
-    nie prowadziło do poprawy wszystkich wyników
-    w każdej z domen.
-
-    \item Wszystkie 4376 odpowiedzi GPT-6.1 Sol
-    wygenerowane w formacie JSON zostały poprawnie
-    przekonwertowane do formatu \texttt{.wa}.
-
-    \item Opracowana reprezentacja JSON nie poprawiła
-    wyników F1 względem reprezentacji JSON zastosowanej
-    przez zespół Jacyny. Pozwala jednak wyeliminować
-    konieczność ponownego generowania informacji
-    dostępnych w zdaniach wejściowych.
-
-    \item Głównymi przyczynami odrzucenia odpowiedzi
-    w formacie iSTS były błędne numerowanie słów
-    oraz niepoprawne wykorzystanie etykiety NOALI.
-
-    \item Błędy strukturalne i przerwanie generowania
-    odpowiedzi przez dostawcę API wpływają na końcowe
-    wartości miar F1 niezależnie od jakości poprawnie
-    wygenerowanych dopasowań.
-\end{itemize}
-
-W dalszej części projektu zostanie przeprowadzona
-ewaluacja pozostałych modeli referencyjnych oraz
-wyznaczone zostaną wyniki modeli przeznaczonych
-do dotrenowania. Wyniki te posłużą jako punkt
-odniesienia dla eksperymentów wykorzystujących
-LoRA, QLoRA oraz pełne dotrenowanie.  
-
-\section{Dotrenowanie modeli}
+\section{Plan dotrenowania modeli}
 
 \subsection{Przygotowanie przykładów treningowych}
 
-Modele zostaną dotrenowane metodą Supervised Fine-Tuning
-(SFT), wykorzystując pary zdań oraz odpowiadające im
-referencyjne anotacje iSTS przekształcone do formatu JSON
-za pomocą zaimplementowanego konwertera.
+Do dotrenowania modeli metodą Supervised Fine-Tuning (SFT)
+wykorzystamy pary zdań wraz z referencyjnymi adnotacjami iSTS
+przekonwertowanymi do opracowanego formatu JSON.
 
-W przeciwieństwie do promptów wykorzystanych podczas
-dotychczasowej ewaluacji proponujemy ograniczenie treści
-instrukcji do opisu zadania, dostępnych etykiet relacji
-semantycznych, skali podobieństwa oraz oczekiwanej
-struktury odpowiedzi.
-
-Nie przewidujemy zamieszczania w instrukcji szczegółowych
-definicji poszczególnych relacji ani przykładów rozwiązania
-zadania, ponieważ w procesie nadzorowanego dotrenowania
-model będzie uczył się ich znaczenia na podstawie
-referencyjnych anotacji zawartych w danych treningowych.
-
-Dodatkowo proponujemy przekazywanie zdań z przypisanymi
-indeksami słów. Pozwoli to wyeliminować konieczność
-samodzielnego numerowania słów przez model, która była
-jedną z głównych przyczyn odrzucania odpowiedzi podczas
-dotychczasowej ewaluacji.
-
-Model nadal będzie samodzielnie wyznaczał granice
-fragmentów semantycznych, dlatego zadanie pozostaje
-w wariancie System Chunks.
-
-Proponowana instrukcja wraz z szablonem danych wejściowych
-została przedstawiona w poniższym listingu.
+Proponujemy zastosowanie krótszego promptu niż w dotychczasowych
+eksperymentach. Instrukcja będzie zawierała opis zadania,
+dostępne etykiety oraz wymagany format odpowiedzi, bez
+szczegółowych definicji relacji i przykładów rozwiązania zadania.
+Informacje te model będzie mógł przyswoić na podstawie danych
+treningowych.
 
 \begin{lstlisting}[
     basicstyle=\small\ttfamily,
@@ -1652,7 +1343,7 @@ została przedstawiona w poniższym listingu.
     columns=fullflexible,
     keepspaces=true,
     frame=single,
-    caption={Proponowany prompt do nadzorowanego dotrenowania},
+    caption={Proponowany prompt do dotrenowania modeli},
     label={lst:sft_prompt}
 ]
 Your task is to segment two sentences into
@@ -1669,14 +1360,12 @@ Each alignment must contain:
 - label: semantic relation type
 - score: similarity score
 
-Alignment labels:
-[EQUI, OPPO, SPE1, SPE2, SIMI, REL, NOALI]
+Use EQUI with score 5. Use OPPO, SPE1, SPE2, SIMI
+or REL with scores 1 to 4. Preserve the optional
+_FACT and _POL modifiers when applicable.
 
-Score labels:
-[0, 1, 2, 3, 4, 5]
-
-Use an empty list for the missing side of a
-NOALI alignment. Include all unaligned chunks.
+For each unaligned chunk, use NOALI with score 0
+and an empty list for the missing side.
 
 Return only valid JSON without additional text.
 
@@ -1687,101 +1376,81 @@ Sentence 2:
 {indexed_sentence2}
 \end{lstlisting}
 
-Każdy przykład treningowy będzie zawierał instrukcję
-systemową, parę ponumerowanych zdań oraz oczekiwaną
-odpowiedź w formacie JSON. Przykłady zostaną przekształcone
-do formatu konwersacyjnego zgodnego z szablonem
-(ang. chat template) danego modelu.
+Przykłady treningowe zostaną przygotowane zgodnie
+z formatem konwersacyjnym (chat template) danego modelu.
 
-Przed rozpoczęciem dotrenowania przeprowadzimy również
-ewaluację modeli z wykorzystaniem proponowanego promptu
-i ponumerowanych zdań wejściowych. Wyniki te będą
-stanowiły bezpośredni punkt odniesienia dla wyników
-uzyskanych po dotrenowaniu.
+Przed dotrenowaniem przeprowadzimy dodatkową ewaluację
+wybranych modeli z powyższym promptem i ponumerowanymi
+zdaniami, aby zachować te same warunki ewaluacji przed
+dotrenowaniem i po nim.
 
 
 \subsection{Metody dotrenowania}
 
-W ramach projektu planujemy wykorzystanie trzech metod
-nadzorowanego dotrenowania modeli językowych:
+Planujemy wykorzystanie trzech metod dotrenowania:
 
 \begin{itemize}
-    \item \textbf{LoRA (Low-Rank Adaptation)} --
-    zamrożenie wag modelu bazowego i aktualizacja
-    parametrów dodatkowych macierzy o niskiej randze.
-    Wagi modelu bazowego będą przechowywane
-    w precyzji BF16.
+    \item \textbf{LoRA} -- trening adapterów przy
+    zamrożonych wagach modelu w precyzji BF16.
 
-    \item \textbf{QLoRA (Quantized Low-Rank Adaptation)} --
-    dotrenowanie adapterów LoRA przy wykorzystaniu
-    modelu bazowego poddanego kwantyzacji 4-bitowej.
-    Pozwala to ograniczyć zapotrzebowanie na pamięć GPU
-    względem standardowej metody LoRA.
+    \item \textbf{QLoRA} -- trening adapterów LoRA
+    przy 4-bitowej kwantyzacji wag modelu.
 
-    \item \textbf{Full Fine-Tuning} --
-    aktualizacja wszystkich trenowalnych parametrów
-    modelu. Metoda zostanie zastosowana dla co najmniej
-    jednego z wybranych modeli i posłuży do oceny
-    skuteczności metod PEFT względem pełnego
-    dotrenowania.
+    \item \textbf{Full Fine-Tuning} -- aktualizacja
+    wszystkich parametrów modelu, przeprowadzona
+    dla co najmniej jednego z wybranych modeli.
 \end{itemize}
 
-Podczas treningu wykorzystana zostanie funkcja straty
-cross-entropy. Strata będzie obliczana dla tokenów
-oczekiwanej odpowiedzi modelu, z pominięciem tokenów
-instrukcji oraz zdań wejściowych
+Podczas treningu wykorzystamy funkcję straty cross-entropy,
+obliczaną wyłącznie dla tokenów oczekiwanej odpowiedzi
 (ang. completion-only loss).
 
 
 \subsection{Dobór hiperparametrów}
 
-Punktem wyjścia do doboru hiperparametrów będą
-konfiguracje treningowe rekomendowane przez twórców
-poszczególnych modeli, m.in. konfiguracje przedstawione
-w dokumentacji Google dla modeli z rodziny Gemma.
+Punktem wyjścia będą konfiguracje treningowe rekomendowane
+przez twórców modeli, m.in. konfiguracje przedstawione
+w dokumentacji Google dla rodziny Gemma.
 
-W szczególności uwzględnimy:
+W szczególności uwzględnimy następujące hiperparametry:
 
 \begin{itemize}
     \item współczynnik uczenia (learning rate),
     \item liczbę epok,
     \item efektywny rozmiar partii (batch size),
     \item optymalizator i learning rate scheduler,
-    \item rangę ($r$), współczynnik skalowania
-    ($\alpha$) oraz dropout adapterów LoRA,
+    \item rangę ($r$), współczynnik skalowania ($\alpha$)
+    oraz dropout adapterów LoRA,
     \item warstwy modelu podlegające adaptacji
     (target modules).
 \end{itemize}
 
-Rekomendowane konfiguracje zostaną dostosowane do
-charakterystyki zbioru iSTS oraz dostępnych zasobów
-sprzętowych. Ostateczny dobór hiperparametrów
-zostanie przeprowadzony na podstawie próbnych
-treningów i wyników na zbiorze walidacyjnym.
+Konfiguracje zostaną w razie potrzeby dostosowane na
+podstawie próbnych treningów, wyników na zbiorze
+walidacyjnym oraz dostępnej pamięci GPU.
 
-W przypadku LoRA i QLoRA przyjmiemy tę samą
-konfigurację adapterów, aby ograniczyć wpływ
-czynników innych niż kwantyzacja wag modelu.
+Dla metod LoRA i QLoRA planujemy zastosować te same
+hiperparametry, aby porównać wpływ kwantyzacji
+wag modelu na wyniki dotrenowania.
 
-\subsection{Plan eksperymentów treningowych}
 
-Dla każdej konfiguracji modelu i metody dotrenowania
-przeprowadzimy pięć niezależnych treningów z różnymi
-wartościami ziarna losowości (random seed).
+\subsection{Plan eksperymentów}
 
-Zmiana ziarna losowości wpływa m.in. na kolejność
-przykładów treningowych, inicjalizację parametrów
+Dla każdej pary model--metoda przeprowadzimy pięć
+niezależnych treningów z różnymi wartościami ziarna
+losowości (random seed). Zmianie podlegać będą m.in.
+kolejność przykładów treningowych, inicjalizacja
 adapterów oraz działanie mechanizmu dropout.
 
-Każdy trening rozpocznie się od tego samego checkpointu
-modelu bazowego. W obrębie danej konfiguracji zachowane
-zostaną identyczne hiperparametry oraz podział danych
-na zbiory treningowy i walidacyjny.
+Podział danych i hiperparametry danej konfiguracji
+pozostaną niezmienne pomiędzy uruchomieniami.
 
 Przy założeniu pełnego dotrenowania jednego modelu
-planowana liczba treningów wynosi:
+plan eksperymentów obejmuje 35 treningów:
 
-\begin{center}
+\begin{table}[H]
+    \centering
+    \caption{Planowana liczba treningów}
     \begin{tabular}{lrrr}
         \toprule
         Metoda & Modele & Seedy & Treningi \\
@@ -1793,19 +1462,19 @@ planowana liczba treningów wynosi:
         Łącznie          &   &   & 35 \\
         \bottomrule
     \end{tabular}
-\end{center}
+\end{table}
 
-Każdy otrzymany model zostanie poddany ewaluacji
-na oficjalnych zbiorach testowych iSTS przy użyciu
-zaimplementowanego skryptu ewaluacyjnego.
+Po każdej epoce będziemy monitorować wartość funkcji
+straty na zbiorze treningowym i walidacyjnym.
+Na podstawie wyników walidacji wybierzemy checkpoint
+do końcowej ewaluacji na oficjalnych zbiorach testowych
+iSTS.
 
-Oprócz miar jakości predykcji podczas eksperymentów
-rejestrowane będą czas treningu, maksymalne wykorzystanie
-pamięci GPU oraz liczba trenowalnych parametrów.
-
-Wyniki zostaną wykorzystane do porównania skuteczności
-poszczególnych metod dotrenowania oraz ich kosztu
-obliczeniowego.
+Dla każdego treningu odnotujemy również jego czas,
+maksymalne wykorzystanie pamięci GPU oraz liczbę
+trenowalnych parametrów. Pozwoli to porównać metody
+dotrenowania zarówno pod względem uzyskanych wyników,
+jak i wymagań obliczeniowych.
 
     \begin{thebibliography}{9}
         \bibitem{semeval} SemEval 2016 Task 2, \url{https://alt.qcri.org/semeval2016/task2/}.
