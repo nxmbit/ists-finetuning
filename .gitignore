@@ -1,6 +1,9 @@
 # Created by .ignore support plugin (hsz.mobi)
 ### Python template
-/benchmark_results/
+# Raw model replies and local submission bundles containing them
+benchmark_results/
+/NLP_1_Kod_Holownia_Fratczak.zip
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
