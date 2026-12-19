@@ -1,11 +1,17 @@
 # Created by .ignore support plugin (hsz.mobi)
 ### Python template
-# Raw model replies and local submission bundles containing them
+.DS_Store
+
+# Local experiment outputs and cluster settings
 benchmark_results/
 /training_runs/
 /slurm-*.out
 /slurm/cluster.env
+
+# Local copies of the first-stage submission
 /NLP_1_Kod_Holownia_Fratczak.zip
+/NLP_1_Kod_Holownia_Fratczak/
+/latex/NLP_etap_I_Pawel_Holownia_Wiktor_Fratczak.pdf
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
