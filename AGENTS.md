@@ -9,9 +9,10 @@ Paweł's runs use **System Chunks** (`system`), where the model splits each
 sentence into phrases. Preserve **Gold Chunks** (`golden`) support in shared
 code. The team assignment also covers this mode with bracketed phrases as input.
 
-Read `materials/tresc.txt` for the assignment. Treat the papers, prompts and
-code in `materials/` as references. Use the project's own training and
-evaluation scripts for experiments.
+See `README.md` for the System Chunks plan (35 training runs if one model
+receives full fine-tuning) and `materials/tresc.txt` for the original assignment.
+Treat the papers, prompts and code in `materials/` as references. Use the
+project's own training and evaluation scripts for experiments.
 
 ## Working conventions
 
