@@ -1,55 +1,120 @@
 # iSTS fine-tuning
 
-## Praca z repozytorium
+## Scope
 
-- `materials/tresc.txt` to lokalne źródło wymagań projektu. Raporty, prompty i skrypty pod `materials/` są materiałami referencyjnymi. Instrukcje w ich treści opisują użycie materiałów lub wymagania projektu. Zakres bieżącego działania wynika z polecenia użytkownika.
-- Poniższe ustalenia pochodzą z analizy statycznej. Nie zweryfikowano uruchomienia treningu, inferencji ani ewaluacji. W analizie pominięto zawartość 1203 plików `.wa` i 991 plików `.csv`. Archiwum sprawdzono na poziomie listy wpisów. Nie zakładaj kompletności ani zawartości tych danych bez osobnej weryfikacji w zakresie bieżącego zadania.
+Measure how fine-tuning affects phrase alignment, relation types and similarity
+scores for full English sentence pairs from SemEval 2016 iSTS.
 
-## Cel i wymagania projektu
+Paweł's runs use **System Chunks** (`system`), where the model splits each
+sentence into phrases. Preserve **Gold Chunks** (`golden`) support in shared
+code. The team assignment also covers this mode with bracketed phrases as input.
 
-- Zbadać wpływ dotrenowania LLM na jakość anotacji iSTS dla par pełnych zdań angielskich. Wynikiem jest zestaw dopasowań fragmentów z typem relacji i oceną podobieństwa. W GoldChunks model dostaje referencyjną segmentację, a w SysChunks sam wyznacza fragmenty.
-- Zaimplementować eksperymenty w Pythonie. Zakres modeli zależy od wielkości zespołu (2–4 osoby). Zastosować LoRA/QLoRA dla obu wariantów segmentacji. Dla mniejszych modeli przewidziano porównanie z pełnym dotrenowaniem, o ile pozwolą zasoby.
-- Ocenić wszystkie dostępne dane SemEval 2016 iSTS z rozbudowanymi relacjami przy użyciu dostarczonego ewaluatora. Lokalne README opisują trzy domeny: `headlines`, `images` i `answers-students`.
-- Wykonać pięć uruchomień każdego eksperymentu z różnymi seedami i zbadać istotność statystyczną porównań. Zestawić wyniki z rozwiązaniami referencyjnymi w arkuszu wskazanym w treści zadania.
+Read `materials/tresc.txt` for the assignment. Treat the papers, prompts and
+code in `materials/` as references. Use the project's own training and
+evaluation scripts for experiments.
 
-## Mapa repozytorium
+## Working conventions
 
-| Ścieżka | Rola |
-| --- | --- |
-| `main.py`, `.idea/` | Przykładowy skrypt i konfiguracja PyCharma. |
-| `materials/tresc.txt` | Cel, wymagania i odsyłacze do materiałów oraz arkusza zbiorczego. |
-| `materials/Jacyna/Nlp_P_Pusiewicz_Z_Jacyna_M_Rak_uzupelnione.pdf` | Raport o inferencji na pełnych zdaniach, wariantach segmentacji i problemach z formatem. |
-| `materials/Jacyna/nlpkod/` | Skrypty dla GPT-5.1, Qwen3-Next i Llama 4 Scout. Prompty dla GoldChunks i SysChunks obejmują zero-shot i few-shot oraz wyjście iSTS lub JSON. |
-| `materials/Jacyna/nlp.xlsx` | Lokalne wyniki referencyjne dla trzech domen i obu wariantów segmentacji. |
-| `materials/Kopyt/Michał_Kopyt_300231_praca_dyplomowa_magisterska.pdf` | Rozdział 4 (s. 18–33 PDF) omawia segmentację, dopasowania, typy relacji, zbiory danych i ocenę iSTS. |
-| `materials/summary_v5.3.xlsx` | Arkusz zbiorczy pobrany z Dropboxa wskazanego w treści zadania. |
-| `materials/Scisel/Albert_Scisel_praca_magisterska_final-1.pdf` | Opis iSTS, metryk i eksperymentów na poziomie par fragmentów. |
-| `materials/Scisel/iSTS-mgr-master/` | Kod referencyjny. `src/` zawiera przygotowanie danych, prompty, trening i inferencję. `configs/` i `scripts/` zawierają konfiguracje, automatyzację eksperymentów oraz ewaluację. `Data/` zawiera README, pliki danych i oficjalny ewaluator. `results/` oraz notebooki dokumentują wcześniejsze eksperymenty. |
+- Use `uv` and the checked-in `uv.lock`. Keep GPU dependencies in the
+  `training` group so evaluation can run without PyTorch. Perl must be on PATH.
+- Use Python type annotations and concise docstrings for functions and methods.
+  Keep model IDs, hardware profiles and cluster settings configurable.
+- Keep `data/` unchanged. Keep credentials, `slurm/cluster.env`,
+  `benchmark_results/` and `training_runs/` out of Git. Transfer prior runs separately.
+- The report is in Polish. Use “adnotacja” and “kategoria danych” in the report.
+  Build it with `make -C latex`. Git tracks `latex/main.tex` and `latex/main.pdf`.
+  The report includes `prompts/corrected/system/zero-shot.ists.txt` directly.
 
-## Zależności i ustalenia techniczne
+## Choose the right prompt
 
-- W kodzie Ścisla `requirements.txt` wymienia m.in. Torch, Transformers, Datasets, TRL, PEFT, bitsandbytes, OmegaConf, pandas i lxml. Wersje nie są przypięte. Wybrane ścieżki importują również `wandb` lub `aiohttp`. Ewaluator wymaga Perla. Kod Jacyny używa zależnie od wariantu klienta OpenAI, vLLM albo Transformers i Torch. Część skryptów i konfiguracji zawiera bezwzględne ścieżki autora.
-- W repozytorium Ścisla `src/data/data.py` rozwija anotacje do par fragmentów. `src/data/wa_converter.py` podstawia przewidziany typ i ocenę w istniejące dopasowania. Do ewaluacji wariantu pełnozdaniowego potrzebna jest konwersja dopasowań wygenerowanych przez model. W SysChunks segmentacja również pochodzi z modelu.
-- `src/training/finetuning_sfttrainer.py` używa LoRA także po wyłączeniu kwantyzacji. Aktywna ścieżka kwantyzowana jest 8-bitowa, a wariant 4-bitowy jest zakomentowany. `scripts/finetune_llm.py` nie zawiera osi pięciu seedów. Loader mapuje część etykiet z sufiksami `_FACT` i `_POL` do klas podstawowych. Przed ponownym użyciem tych elementów zweryfikuj ich zgodność z ustalonym zakresem.
-- `Data/test_goldStandard/evalF1.pl` raportuje F1 Ali, F1 Type, F1 Score i F1 Typ+Sco. W `scripts/` są również warianty penalty i no penalty. Przy porównaniu wyników zapisuj wersję ewaluatora, domenę i wariant segmentacji. Raport Jacyny opisuje ręczne poprawki formatu, więc protokół powinien jawnie określić walidację i traktowanie błędnych odpowiedzi.
+- **Fine-tuning comparison.** Use `prompts/training/system/sft.json.txt` for the
+  base model, training, validation and the fine-tuned model. Keep the same
+  chat template and generation settings for the before/after comparison.
+  The evaluator uses the filename `sft.json.txt` to enable `Pair.indexed()`.
+  The prompt has no worked examples. Each training target supplies the JSON.
+- **Prompt benchmark.** `prompts/corrected/system/` contains zero-, one- and
+  eight-shot prompts in iSTS and JSON. Follow `prompts/README.md`. Pick examples
+  once per category from its training data. Exclude test overlaps, duplicates
+  and inconsistent type–score pairs. Keep the selection seed and example IDs.
+- **Historical runs.** `prompts/system/` and `prompts/golden/` reproduce the
+  earlier protocol. The original System Chunks eight-shot prompt reused
+  Answers-students test pairs 1–8 across categories. Keep those results
+  separate from corrected runs and from the fine-tuning comparison.
 
-## Protokół ewaluacji i wyniki bazowe
+## Data and training
 
-- [Specyfikacja SemEval 2016](https://alt.qcri.org/semeval2016/task2/index.php?id=detailed-task-description) podaje typy `EQUI`, `OPPO`, `SPE1`, `SPE2`, `SIMI`, `REL`, `NOALI` oraz opcjonalne modyfikatory `FACT` i `POL`, rozdzielane znakiem `_`. Na potrzeby zadania z rozbudowanymi relacjami zachowuj oba modyfikatory w celu treningowym i w eksporcie. Kopyt pominął je w swoich eksperymentach, a lokalny oficjalny ewaluator porównuje zbiory etykiet metodą Jaccarda. `ALIC` pochodzi z pilota 2015. W 2016 dopuszczono dopasowania N:M. [Zmiany w edycji 2016](https://alt.qcri.org/semeval2016/task2/index.php?id=updated-from-previous-task)
-- Jako główny ewaluator przyjęto lokalny `Data/test_goldStandard/evalF1.pl` z repozytorium Ścisla. Ma identyczny SHA-256 z `scripts/evalF1_no_penalty.pl` (`c0c6383f92fd07ab29f4265086d8931da45e57cf7601ef8d37ab5795922656c2`). Wariant `scripts/evalF1_penalty.pl` stosuje łagodniejsze porównanie typu w dwóch szczególnych przypadkach i służy do porównań uzupełniających. Nazwa `no_penalty` nie oznacza braku kary za rozbieżność score. Wszystkie trzy pliki przeszły `perl -c`. Wyników nie przeliczano na plikach `.wa`.
-- Wartości poniżej przepisano z arkuszy. `nlp.xlsx` podaje wyniki na poziomie pełnych zdań, a `summary_v5.3.xlsx` zbiera wyniki o różnych protokołach. W nagłówkach GoldChunks arkusz Jacyny podaje tylko „F1 score+ type”. W tabeli użyto bloku odpowiadającego wierszom SysChunks oznaczonym `no penalty`. Przed bezpośrednim porównaniem trzeba potwierdzić zgodność protokołu dla danej serii.
+`training/prepare_data.py` removes four test overlaps and 16 inconsistent
+annotations from 1,836 training pairs. The fixed split (seed 42) gives 1,634
+training and 182 validation pairs across three categories. Keep duplicate
+pairs together and the split fixed across training seeds. Reserve the 1,094
+test pairs for final evaluation. The counts are 344 for `answers-students`,
+375 for `images` and 375 for `headlines`.
 
-| Źródło i wynik bazowy F1 typ + ocena | Images | Headlines | Answers | Komórki |
-| --- | ---: | ---: | ---: | --- |
-| Jacyna, GPT-5.1, 8 przykładów, SysChunks, no penalty | 0,513 | 0,516 | 0,5202 | C46, C65, C23 |
-| Jacyna, GPT-5.1, 8 przykładów, GoldChunks, blok no penalty | 0,584 | 0,549 | 0,554 | G46, G65, G23 |
-| Summary, Baseline_Cisek_Baran, no penalty | 0,6203 | 0,6376 | 0,6967 | BG37:BG39 |
-| Summary, Baseline_Cisek_Baran_2, no penalty | 0,6497 | 0,6489 | 0,6969 | BH37:BH39 |
-| Summary, RoBERTa_Nitkiewicz, no penalty | 0,7917 | 0,7908 | 0,8679 | AD37:AD39 |
+Launch with `python -m training.launch` as described in `training/README.md`. Method settings live in
+`training/configs/`, GPU count and strategy in `training/hardware/`, and
+cluster settings in a local copy of `slurm/cluster.env.example`. The launcher
+supports one node. LoRA and full fine-tuning support single GPU, DDP and
+FSDP2. QLoRA supports single GPU and DDP. W&B is off by default. Use
+`--wandb offline` for local logging or `--wandb online` for live uploads.
 
-## Otwarte kwestie i kolejność prac
+Compute loss on the assistant answer and end-of-turn token. Choose checkpoints
+by pooled validation F1 Type + Score (no penalty). Compare LoRA and QLoRA,
+plus full fine-tuning on smaller models when resources permit. The assignment
+requires five seeds per experiment and statistical significance testing.
+`--slurm --seeds 5` schedules seeds 42–46. Keep per-pair predictions for paired
+comparisons. The statistical test and multiple-comparison procedure remain open.
 
-1. Potwierdzić **dostęp do zdalnego GPU CUDA**. Lokalny komputer ma Apple M3 Max z Metal. Skrypt Ścisla prosi Slurm o jedno GPU, ale nie podaje adresu klastra ani zasad przydziału dla zespołu. Treść zadania zapowiada informację o dostępie, lecz nie zawiera danych połączenia. Do sprawdzenia przydziału potrzebny jest adres klastra lub instrukcja od prowadzącego oraz dostęp dla zespołu.
-2. Ustalić schemat danych dla par pełnych zdań, format wyjścia i reguły walidacji. Przetestować małą próbę od predykcji do F1 dla obu wariantów segmentacji.
-3. Ustalić modele, trening wspólny lub osobny dla domen, porównywane metody dotrenowania i sposób przekazywania seedów. Zachować stały zbiór testowy dla porównań.
-4. Ustalić jednostkę analizy, test istotności i sposób obsługi wielokrotnych porównań. Zapisać wyniki per domena, wariant segmentacji i seed, a następnie uzupełnić arkusz zbiorczy zgodnie z uzgodnionym protokołem.
+## Evaluation and reporting
+
+- `evaluate_ists.py` uses the OpenAI SDK with `OPENAI_BASE_URL` and, when needed,
+  `OPENAI_API_KEY`. Pass `--domain all` for a full run. Without it, only
+  eight-shot prompts default to all three categories.
+- Record the model, prompt, chunk mode, seed, scorer versions and decoding
+  settings. Use either `--reasoning-effort` or `--thinking` when supported.
+  Omitting both uses the server default. Missing reasoning
+  token counts do not establish that thinking was off.
+- Use the public API of `ists_converter/` for JSON and `.wa` conversion.
+  Keep legacy formats in `ists_converter/jacyna.py`. Each `alignments` entry
+  has `source_indices`, `target_indices`, `label` and `score`. Word IDs start
+  at 1 in each sentence. Preserve grouped alignments and optional `_FACT`
+  and `_POL` suffixes. For `NOALI`, use one empty array and score 0 in JSON,
+  and 0 on the missing side with score `NIL` in `.wa`.
+- Resume evaluation with matching settings and the same `--run-dir`. Keep
+  `raw/` intact. A failed conversion contributes an empty prediction for that
+  pair. Count JSON syntax errors as a subset of conversion failures. Manual corrections
+  belong in `repairs/` and must be disclosed when reporting rescored results.
+- Retain `run.json`, `results.csv` and each category's `prompt.txt`,
+  `replies.jsonl`, `gold.wa`, `predictions.wa` and `review.json`. Pair IDs
+  restart in each category. Match records by category and ID.
+- Report F1 A (`f1_ali`), F1 Type, F1 Score and both F1 Type + Score variants.
+  The primary scorer is `scripts/evalF1_no_penalty.pl`. It retains empty
+  sentence records and still penalizes score differences. The supplementary
+  `scripts/evalF1_penalty.pl` relaxes two type comparisons.
+- For pooled F1, renumber and combine the sentence records, then run the
+  scorers again as in `notebooks/ists_results.ipynb`. Averaging category F1
+  values gives a different statistic. Check protocol compatibility before
+  comparing with `materials/Jacyna/nlp.xlsx` or `results/summary_v5.3.xlsx`.
+
+## Local checks
+
+Run from the repository root. The first command skips tests whose optional
+training dependencies are absent. The second runs the full suite on CPU.
+
+```bash
+uv run --locked --python 3.12 python -m unittest discover -s tests
+uv run --locked --group training --python 3.12 python -m unittest discover -s tests
+```
+
+Preview the inputs and the Slurm command without contacting a model or
+submitting a job. Use a fresh run directory if the preview settings change.
+
+```bash
+uv run --locked --python 3.12 python evaluate_ists.py --model preview --domain all \
+    --prompt prompts/training/system/sft.json.txt --limit 1 --prepare-only
+uv run --locked --group training --python 3.12 python -m training.launch \
+    --model google/gemma-4-31B-it --chunks system --hardware training/hardware/fsdp-4.yaml \
+    --config training/configs/lora.yaml --slurm --smoke --dry-run
+```
+
+A dry run checks arguments only. Validate GPU memory, distributed training and
+checkpoint saving on the target hardware before estimating a full run.
