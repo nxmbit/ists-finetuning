@@ -1,5 +1,24 @@
-Split Sentence 1 and Sentence 2 into short meaningful phrases. Align corresponding phrases and assign one relation and score to each alignment.
-Use the word IDs before the colons. Each sentence starts at 1. List every ID explicitly.
-EQUI means equivalent (score 5). Use scores 1 to 4 for OPPO (opposite), SPE1 (Sentence 1 is more specific), SPE2 (Sentence 2 is more specific), SIMI (similar) and REL (related). Append _FACT or _POL when applicable.
-For each phrase without a counterpart use NOALI, score 0 and an empty array on the missing side.
-Return only a JSON object with an "alignments" array. Each entry must contain "source_indices" (Sentence 1 IDs), "target_indices" (Sentence 2 IDs), "label" (string) and "score" (integer).
+Split Sentence 1 and Sentence 2 into short, meaningful phrases. Never treat a whole sentence as one phrase.
+Align phrases by their meaning in context. Use the word IDs before the colons. IDs start at 1 in each sentence.
+
+One phrase can match several phrases. Groups of phrases can also match each other.
+List all word IDs for one match in a single entry. Write out every ID explicitly.
+A phrase may appear in multiple entries if it has different relationships with other phrases.
+
+Choose one relation for each match.
+- EQUI means the phrases are equivalent.
+- OPPO means the phrases have opposite meanings.
+- SPE1 means the phrase in Sentence 1 is more specific.
+- SPE2 means the phrase in Sentence 2 is more specific.
+- SIMI means the phrases are similar and none of the above applies.
+- REL means the phrases are related and none of the above applies.
+
+Always score EQUI as 5. For all other matches, use 4 for very similar, 3 for similar, 2 for slightly similar and 1 for very little similarity.
+Give each unmatched phrase its own NOALI entry with score 0 and [] on the missing side.
+Optionally append _FACT for differences in factuality and _POL for differences in sentiment.
+
+Return only a JSON object with an "alignments" array. Each entry must contain exactly four fields.
+- "source_indices" is an array of word IDs from Sentence 1.
+- "target_indices" is an array of word IDs from Sentence 2.
+- "label" is the relation string with any optional suffixes.
+- "score" is an integer.
