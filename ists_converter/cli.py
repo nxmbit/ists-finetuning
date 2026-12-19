@@ -10,6 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
 from .core import (
     ISTSFormatError,
@@ -24,7 +25,7 @@ from .core import (
 )
 
 
-def _index_records(rows, name):
+def _index_records(rows: list[dict[str, Any]], name: str) -> dict[str, dict[str, Any]]:
     """Index input records by ID and reject duplicates."""
     indexed = {}
     for row in rows:
@@ -38,7 +39,7 @@ def _index_records(rows, name):
     return indexed
 
 
-def _contexts_from_rows(rows):
+def _contexts_from_rows(rows: list[dict[str, Any]]) -> dict[str, SentenceContext]:
     """Load indexed sentence contexts from exported records."""
     return {
         key: SentenceContext.from_dict(row["context"])
@@ -46,7 +47,9 @@ def _contexts_from_rows(rows):
     }
 
 
-def _predictions_from_rows(rows, contexts):
+def _predictions_from_rows(
+    rows: list[dict[str, Any]], contexts: dict[str, SentenceContext],
+) -> dict[str, dict[str, Any]]:
     """Resolve batch prediction IDs or match a bare payload to one context."""
     if len(rows) == len(contexts) == 1 and set(rows[0]) == {"alignments"}:
         return {next(iter(contexts)): rows[0]}
@@ -59,7 +62,9 @@ def _predictions_from_rows(rows, contexts):
     return predictions
 
 
-def _annotations_from_json(contexts, predictions):
+def _annotations_from_json(
+    contexts: dict[str, SentenceContext], predictions: dict[str, dict[str, Any]],
+) -> tuple[list[SentenceAnnotation], list[str]]:
     """Join contexts to predictions and collect per-pair validation failures."""
     unexpected = sorted(predictions.keys() - contexts.keys())
     if unexpected:
@@ -78,7 +83,7 @@ def _annotations_from_json(contexts, predictions):
     return annotations, failures
 
 
-def _write_records(path, rows):
+def _write_records(path: Path, rows: list[dict[str, Any]]) -> None:
     """Write a JSON array or JSON Lines according to the output suffix."""
     if path.suffix.lower() == ".json":
         path.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -86,7 +91,7 @@ def _write_records(path, rows):
         write_jsonl(path, rows)
 
 
-def _from_wa(args):
+def _from_wa(args: argparse.Namespace) -> None:
     """Export .wa records as JSON, with optional single-pair prediction output."""
     records = wa_to_json(args.wa)
     if args.prediction_only:
@@ -98,7 +103,7 @@ def _from_wa(args):
     print(f"{len(records)} sentence pairs -> {args.out}")
 
 
-def _contexts_from_raw(args):
+def _contexts_from_raw(args: argparse.Namespace) -> None:
     """Export sentence contexts from the two raw input files."""
     contexts = context_from_input_files(args.sent1, args.sent2)
     records = []
@@ -109,7 +114,7 @@ def _contexts_from_raw(args):
     print(f"{len(contexts)} contexts -> {args.out}")
 
 
-def _to_wa(args):
+def _to_wa(args: argparse.Namespace) -> None:
     """Validate predictions and write .wa according to the invalid-reply policy."""
     contexts = _contexts_from_rows(read_json_records(args.contexts))
     predictions = _predictions_from_rows(read_json_records(args.predictions), contexts)
@@ -126,7 +131,7 @@ def _to_wa(args):
     print(f"{len(annotations)} sentence pairs -> {args.out}, invalid/missing={len(failures)}")
 
 
-def _run_perl(script, *files):
+def _run_perl(script: Path, *files: Path) -> str:
     """Run a Perl script on the given files and return its output."""
     result = subprocess.run(
         ["perl", str(script), "--", *map(str, files)],
@@ -138,7 +143,7 @@ def _run_perl(script, *files):
     return result.stdout.strip()
 
 
-def _compare_perl_scores(evaluator_dir, original, reconstructed):
+def _compare_perl_scores(evaluator_dir: Path, original: Path, reconstructed: Path) -> None:
     """Check well-formedness and compare reconstructed scores with the original."""
     validator = evaluator_dir / "wellformed.pl"
     print(_run_perl(validator, reconstructed))
@@ -156,7 +161,7 @@ def _compare_perl_scores(evaluator_dir, original, reconstructed):
         print(f"{name}\n{output}")
 
 
-def _roundtrip(args):
+def _roundtrip(args: argparse.Namespace) -> None:
     """Verify that exporting to JSON and back preserves each .wa annotation."""
     if args.out and len(args.wa) != 1:
         raise ISTSFormatError("--out requires exactly one input .wa")
@@ -185,7 +190,7 @@ def _roundtrip(args):
         print(f"{original.name}: {len(records)} sentence pairs survived .wa -> JSON -> .wa")
 
 
-def main():
+def main() -> None:
     """Parse converter commands and dispatch to the selected handler."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)

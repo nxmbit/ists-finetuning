@@ -166,7 +166,9 @@ class SentenceAnnotation:
         return {"alignments": [alignment.to_dict() for alignment in self.alignments]}
 
 
-def _validate_alignment(source, target, label, score, context: SentenceContext) -> Alignment:
+def _validate_alignment(
+    source: object, target: object, label: str, score: object, context: SentenceContext,
+) -> Alignment:
     """Validate the token spans, relation, and score for one alignment."""
     source = _validate_indices(source, length=len(context.source_words), name="source_indices")
     target = _validate_indices(target, length=len(context.target_words), name="target_indices")

@@ -1,0 +1,3 @@
+gpus: 1
+strategy: single
+batch_size: 1

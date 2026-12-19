@@ -1,0 +1,3 @@
+gpus: 2
+strategy: ddp
+batch_size: 1

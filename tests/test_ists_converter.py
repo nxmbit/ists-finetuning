@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import subprocess
 import sys
@@ -12,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ConverterTests(unittest.TestCase):
-    def test_cli_bare_prediction_both_directions(self):
+    def test_cli_bare_prediction_both_directions(self) -> None:
         context = SentenceContext.from_raw(7, "The dog ran", "The animal ran")
         prediction = {
             "alignments": [
@@ -27,7 +29,7 @@ class ConverterTests(unittest.TestCase):
             wa_path = root / "prediction.wa"
             restored_path = root / "restored.json"
 
-            def convert(*args):
+            def convert(*args: str | Path) -> None:
                 subprocess.run([sys.executable, "-m", "ists_converter", *args], check=True, capture_output=True)
 
             context_path.write_text(json.dumps({"id": "example:7", "context": context.to_dict()}))
@@ -40,7 +42,7 @@ class ConverterTests(unittest.TestCase):
             convert("from-wa", wa_path, "-o", restored_path)
             self.assertEqual(read_json_records(restored_path)[0]["context"], context.to_dict())
 
-    def test_parser_rejects_duplicate_sections_and_sentence_ids(self):
+    def test_parser_rejects_duplicate_sections_and_sentence_ids(self) -> None:
         context = SentenceContext.from_raw(1, "source", "target")
         wa = json_to_wa(context, {"alignments": []})
         duplicate_section = wa.replace("</alignment>", "</alignment>\n<alignment>\n</alignment>")
@@ -49,7 +51,7 @@ class ConverterTests(unittest.TestCase):
         with self.assertRaisesRegex(ISTSFormatError, "duplicate sentence ID"):
             parse_wa(wa + "\n" + wa)
 
-    def test_empty_annotations_roundtrip_through_perl(self):
+    def test_empty_annotations_roundtrip_through_perl(self) -> None:
         context = SentenceContext.from_raw(1, "source", "target")
         with tempfile.TemporaryDirectory(prefix="iSTS converter ") as directory:
             path = Path(directory) / "empty.wa"

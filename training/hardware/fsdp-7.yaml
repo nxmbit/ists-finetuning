@@ -1,0 +1,4 @@
+gpus: 7
+strategy: fsdp
+batch_size: 1
+effective_batch_size: 28

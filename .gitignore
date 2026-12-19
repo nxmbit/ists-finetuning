@@ -2,6 +2,9 @@
 ### Python template
 # Raw model replies and local submission bundles containing them
 benchmark_results/
+/training_runs/
+/slurm-*.out
+/slurm/cluster.env
 /NLP_1_Kod_Holownia_Fratczak.zip
 
 # Byte-compiled / optimized / DLL files

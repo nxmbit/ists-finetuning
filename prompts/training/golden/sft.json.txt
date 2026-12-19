@@ -1,0 +1,5 @@
+Use the bracketed phrases in Sentence 1 and Sentence 2 exactly as given. Align corresponding phrases and assign one relation and score to each alignment.
+Use the word IDs before the colons. Each sentence starts at 1. List every ID explicitly.
+EQUI means equivalent (score 5). Use scores 1 to 4 for OPPO (opposite), SPE1 (Sentence 1 is more specific), SPE2 (Sentence 2 is more specific), SIMI (similar) and REL (related). Append _FACT or _POL when applicable.
+For each phrase without a counterpart use NOALI, score 0 and an empty array on the missing side.
+Return only a JSON object with an "alignments" array. Each entry must contain "source_indices" (Sentence 1 IDs), "target_indices" (Sentence 2 IDs), "label" (string) and "score" (integer).

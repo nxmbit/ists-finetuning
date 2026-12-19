@@ -1,12 +1,15 @@
 """Adapt replies to Jacyna's archived prompts for the shared iSTS converter."""
 
+from __future__ import annotations
+
 import json
 import re
+from typing import Any
 
 from .core import SentenceContext, json_to_wa
 
 
-def _parse_indices(value, size):
+def _parse_indices(value: object, size: int) -> list[int]:
     """Read a list or whitespace-separated span of model-generated token IDs.
 
     Expand a range such as `2-4` into `[2, 3, 4]` and map a lone `0` to
@@ -29,7 +32,9 @@ def _parse_indices(value, size):
     return [] if ids == [0] else ids
 
 
-def _normalize_alignment(source, target, label, score, context):
+def _normalize_alignment(
+    source: object, target: object, label: object, score: object, context: SentenceContext,
+) -> dict[str, Any]:
     """Build a canonical alignment row from an archived JSON or iSTS reply.
 
     Expand both token spans, uppercase the label, and normalize scores such
@@ -50,7 +55,7 @@ def _normalize_alignment(source, target, label, score, context):
     }
 
 
-def _parse_json_reply(text, context):
+def _parse_json_reply(text: str, context: SentenceContext) -> Any:
     """Decode a JSON reply and recognize both supported alignment schemas.
 
     Translate Jacyna's `source_ids` and `translation_ids` into the canonical
@@ -86,7 +91,7 @@ def _parse_json_reply(text, context):
     return {"alignments": normalized}
 
 
-def _parse_ists_reply(text, context):
+def _parse_ists_reply(text: str, context: SentenceContext) -> dict[str, Any]:
     """Read alignment rows from exactly one model-generated <alignment> block.
 
     The reply can omit the rest of the .wa record and the comment after each
