@@ -1,0 +1,9 @@
+model: google/gemma-4-31B-it
+revision: 842da3794eaa0b77d5f08bae87a17459d91ff475
+chunks: system
+config: training/configs/gemma-4-31B-it-lora.yaml
+hardware: training/hardware/fsdp-4.yaml
+grid: training/grids/gemma-4-31B-it-lora-grid.yaml
+wandb: offline
+hub_kernels:
+  kernels-community/activation: 2

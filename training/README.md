@@ -13,7 +13,7 @@ source .venv/bin/activate
 
 ```bash
 python -m training.launch --model google/gemma-4-31B-it \
-    --config training/configs/lora.yaml --hardware training/hardware/fsdp-4.yaml \
+    --config training/configs/gemma-4-31B-it-lora.yaml --hardware training/hardware/fsdp-4.yaml \
     --chunks system --smoke
 ```
 
@@ -34,7 +34,7 @@ treningu FSDP2 pomija zapis wag. Usuń tę opcję, aby uruchomić cały eksperym
 
 | Metoda | Wagi | Learning rate | Epoki | Efektywny batch |
 |---|---|---:|---:|---:|
-| `lora.yaml` | zamrożone BF16 | 0.0001 | 3 | 16 |
+| `gemma-4-31B-it-lora.yaml` | zamrożone BF16 | 0.0001 | 3 | 16 |
 | `qlora.yaml` | zamrożone NF4, obliczenia BF16 | 0.0001 | 3 | 16 |
 | `full.yaml` | aktualizacja wag modelu | 0.00001 | 2 | 32 |
 
@@ -67,7 +67,7 @@ i efektywnego batcha. W poniższym przykładzie testy wykonują się kolejno.
 ```bash
 for n in 2 4; do
     python -m training.launch --model google/gemma-4-31B-it \
-        --config training/configs/lora.yaml --hardware "training/hardware/fsdp-$n.yaml" \
+        --config training/configs/gemma-4-31B-it-lora.yaml --hardware "training/hardware/fsdp-$n.yaml" \
         --benchmark-steps 20
 done
 ```
@@ -88,15 +88,14 @@ ze środowiska przygotowanego dla tego węzła.
 ```bash
 source slurm/cluster.env
 python -m training.launch --slurm --model google/gemma-4-31B-it \
-    --hardware training/hardware/fsdp-4.yaml --config training/configs/lora.yaml \
+    --hardware training/hardware/fsdp-4.yaml --config training/configs/gemma-4-31B-it-lora.yaml \
     --chunks system --seeds 5 --dry-run
 ```
 
-Usuń `--dry-run`, aby wysłać zadania. Slurm przydziela tyle GPU, ile wskazuje
-profil, osobno dla każdego seeda. `--seeds 5` tworzy pięć zadań z seedami 42–46.
-Do jednego przebiegu użyj `--seed 42`. Opcja `--pilot` uruchamia cztery
-kombinacje rangi 16 lub 32 i learning rate 0.0001 lub 0.0002 przy seedzie 42.
-Przy wznowieniu zachowaj profil, metodę i seed.
+Remove `--dry-run` to submit. Each array task gets the GPU count in the
+hardware profile. Use `--seeds 5` for final runs with seeds 42–46.
+See the [grid guide](GRID.md) for the six validation trials, monitoring
+and resuming. The original `--pilot` preset is in `grids/pilot.yaml`.
 
 ## Podgląd treningu w W&B
 

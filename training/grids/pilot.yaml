@@ -1,0 +1,5 @@
+# Original four-trial --pilot preset.
+seed: 42
+parameters:
+  rank: [16, 32]
+  learning_rate: [0.0001, 0.0002]

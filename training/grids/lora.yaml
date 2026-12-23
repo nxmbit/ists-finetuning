@@ -1,0 +1,6 @@
+# Apply to any compatible model with --model and a separate hardware profile.
+seed: 100
+max_parallel: 1
+parameters:
+  rank: [16, 32]
+  learning_rate: [0.0001, 0.00015, 0.0002]

@@ -26,11 +26,9 @@ from trl import SFTConfig, SFTTrainer
 from trl.chat_template_utils import get_chat_template_end_of_turn_token_id
 
 from evaluate_ists import ROOT, digest, write_text
-from training.config import Method, arguments
+from training.config import METRIC, Method, arguments
 from training.prepare_data import Example, instructions_for, prepare
 from training.validation import score_replies
-
-METRIC = "f1_type_score_no_penalty"
 
 
 def encode(
@@ -57,7 +55,7 @@ def adapter_config(config: Method, modules: str | None = None) -> LoraConfig | N
         raise ValueError("Adapter training requires a rank")
     targets = [name.strip() for name in modules.split(",")] if modules else "all-linear"
     return LoraConfig(
-        task_type="CAUSAL_LM", r=rank, lora_alpha=2 * rank, lora_dropout=config.dropout,
+        task_type="CAUSAL_LM", r=rank, lora_alpha=config.alpha, lora_dropout=config.dropout,
         target_modules=targets,
         bias="none",
     )
@@ -72,7 +70,7 @@ def load_model(args: argparse.Namespace, config: Method, device: torch.device) -
             bnb_4bit_compute_dtype=torch.bfloat16,
         )
         options["device_map"] = {"": device}
-    return AutoModelForCausalLM.from_pretrained(args.model, **options)
+    return AutoModelForCausalLM.from_pretrained(args.model, revision=args.revision, **options)
 
 
 class ISTSTrainer(SFTTrainer):
@@ -199,8 +197,6 @@ def run_directory(args: argparse.Namespace, config: Method) -> Path:
     if args.smoke:
         name += "-smoke"
     root = ROOT / "training_runs"
-    if os.getenv("ISTS_PILOT"):
-        root /= "pilots"
     return root / Path(args.model).name / args.chunks / name
 
 
@@ -220,7 +216,7 @@ def main(argv: list[str] | None = None) -> None:
         train = train[:args.batch_size * options.world_size]
         validation = validation[:args.batch_size * options.world_size]
 
-    tokenizer = AutoTokenizer.from_pretrained(args.model)
+    tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.revision)
     if tokenizer is None:
         raise ValueError(f"No tokenizer found for {args.model}")
     if args.chat_template:
@@ -244,10 +240,16 @@ def main(argv: list[str] | None = None) -> None:
         "max_new_tokens": args.max_new_tokens, "smoke": args.smoke,
         "data_sha256": digest(json.dumps([e.conversation(instructions) for e in train + validation]).encode()),
     }
+    if args.revision:
+        manifest["revision"] = args.revision
+    if "ISTS_KERNEL_BUILDS" in os.environ:
+        manifest["kernel_builds"] = json.loads(os.environ["ISTS_KERNEL_BUILDS"])
     checkpoint = None
     if args.resume:
         saved = output / "run.json"
-        if not saved.exists() or json.loads(saved.read_text()) != manifest:
+        previous = json.loads(saved.read_text()) if saved.exists() else {}
+        previous.setdefault("alpha_multiplier", 2)  # Original runs always used twice the rank.
+        if previous != manifest:
             raise ValueError("Run settings differ. Check the original settings in run.json")
         checkpoint = get_last_checkpoint(str(output))
         if not checkpoint:

@@ -638,6 +638,9 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+tracking = [
+    { name = "wandb", marker = "python_full_version >= '3.11'" },
+]
 training = [
     { name = "accelerate", marker = "python_full_version >= '3.11'" },
     { name = "bitsandbytes", marker = "python_full_version >= '3.11' and sys_platform == 'linux'" },
@@ -651,7 +654,8 @@ training = [
 ]
 
 [package.group-requires-python]
-training = ">=3.11"
+tracking = ">=3.11"
+training = ">=3.11,>=3.11"
 
 [package.metadata]
 requires-dist = [
@@ -660,6 +664,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+tracking = [{ name = "wandb", marker = "python_full_version >= '3.11'", specifier = ">=0.25,<1" }]
 training = [
     { name = "accelerate", marker = "python_full_version >= '3.11'", specifier = ">=1.10" },
     { name = "bitsandbytes", marker = "python_full_version >= '3.11' and sys_platform == 'linux'", specifier = ">=0.49" },

@@ -48,7 +48,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import ExitStack
 from itertools import islice
 from pathlib import Path
-from typing import Any, Optional, TypedDict
+from typing import Any, Callable, Optional, TypedDict
 from urllib.parse import urlsplit
 
 from openai import OpenAI, OpenAIError, omit
@@ -424,23 +424,30 @@ def score(pairs: list[Pair], predictions: Path) -> dict[str, str]:
 def cache_replies(
     client: OpenAI, args: argparse.Namespace, domain: str, pairs: list[Pair], instructions: str,
     request_options: dict[str, Any], raw: Path, progress: tqdm,
+    on_reply: Callable[[dict[str, Any]], None] | None = None,
 ) -> None:
     """Fetch uncached replies with a bounded pool and save each successful reply."""
     missing = (pair for pair in pairs if not (raw / f"{pair.id}.json").exists())
 
-    def fetch(pair: Pair) -> None:
+    def fetch(pair: Pair) -> dict[str, Any]:
         """Request and save one reply in the file owned by this pair."""
         try:
             response = completion(client, args.model, instructions, pair, request_options)
             write_text(raw / f"{pair.id}.json", json.dumps(response, ensure_ascii=False))
+            return response.get("usage") or {}
         except (OpenAIError, ValueError, OSError, RuntimeError) as exc:
             raise RuntimeError(f"{domain} pair {pair.id}: {exc}") from exc
+
+    def completed(usage: dict[str, Any]) -> None:
+        """Report a successfully cached response on the main evaluation thread."""
+        progress.update(1)
+        if on_reply is not None:
+            on_reply(usage)
 
     workers = min(args.workers, len(pairs))
     if workers <= 1:
         for pair in missing:
-            fetch(pair)
-            progress.update(1)
+            completed(fetch(pair))
         return
 
     first_batch = list(islice(missing, workers))
@@ -454,12 +461,12 @@ def cache_replies(
             finished, pending = wait(pending, return_when=FIRST_COMPLETED)
             for future in finished:
                 try:
-                    future.result()
+                    usage = future.result()
                 except RuntimeError as exc:
                     if first_error is None:
                         first_error = exc
                 else:
-                    progress.update(1)
+                    completed(usage)
 
             # Let active requests finish after an error. Avoid starting new pairs.
             if first_error is None:
@@ -472,6 +479,7 @@ def cache_replies(
 def evaluate_domain(
     client: OpenAI, args: argparse.Namespace, domain: str, pairs: list[Pair], prompt: Prompt,
     request_options: dict[str, Any], directory: Path, progress: tqdm,
+    on_reply: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, str | int | None]:
     """Reuse or fetch replies, apply repairs, and score one domain."""
     domain_dir = directory / domain
@@ -480,7 +488,7 @@ def evaluate_domain(
     malformed = domain_dir / "malformed"
     raw.mkdir(parents=True, exist_ok=True)
     repairs.mkdir(exist_ok=True)
-    cache_replies(client, args, domain, pairs, prompt.text.strip(), request_options, raw, progress)
+    cache_replies(client, args, domain, pairs, prompt.text.strip(), request_options, raw, progress, on_reply)
 
     blocks = []
     replies = []
@@ -583,13 +591,15 @@ def run_prompt(
     client: OpenAI, args: argparse.Namespace, prompt: Prompt, directory: Path,
     datasets: dict[str, list[Pair]], domain_prompts: dict[str, tuple[Prompt, list[int]]],
     request_options: dict[str, Any], progress: tqdm,
+    on_reply: Callable[[dict[str, Any]], None] | None = None,
+    on_result: Callable[[Prompt, dict[str, str | int | None]], None] | None = None,
 ) -> None:
     """Evaluate one prompt and save its CSV after each completed domain."""
     rows = []
     for domain, pairs in datasets.items():
         active_prompt = domain_prompts[domain][0]
         progress.set_postfix_str(domain)
-        row = evaluate_domain(client, args, domain, pairs, active_prompt, request_options, directory, progress)
+        row = evaluate_domain(client, args, domain, pairs, active_prompt, request_options, directory, progress, on_reply)
         rows.append(row)
         tmp = directory / "results.csv.tmp"
         with tmp.open("w", newline="", encoding="utf-8") as f:
@@ -597,6 +607,8 @@ def run_prompt(
             writer.writeheader()
             writer.writerows(rows)
         tmp.replace(directory / "results.csv")
+        if on_result is not None:
+            on_result(prompt, row)
         summary = (
             f"{prompt.path.name} / {domain}: F1 A {row['f1_ali']}, Type {row['f1_type']}, "
             f"Score {row['f1_score']}, Type+Score {row['f1_type_score_no_penalty']} (no penalty), "
@@ -612,7 +624,11 @@ def run_prompt(
         tqdm.write(summary)
 
 
-def run(args: argparse.Namespace) -> Path:
+def run(
+    args: argparse.Namespace, *,
+    on_progress: Callable[[int, int, dict[str, Any] | None], None] | None = None,
+    on_result: Callable[[Prompt, dict[str, str | int | None]], None] | None = None,
+) -> Path:
     """Run one prompt or a directory of prompts with a shared call progress bar."""
     if not shutil.which("perl"):
         raise ValueError("Perl is required to run the bundled evaluators")
@@ -651,6 +667,7 @@ def run(args: argparse.Namespace) -> Path:
 
         runs = []
         total_calls = 0
+        total_pairs = 0
         for prompt in prompts:
             directory = run_dir
             if args.prompt_dir:
@@ -702,6 +719,7 @@ def run(args: argparse.Namespace) -> Path:
                 if args.prepare_only:
                     print(f"{prompt.path.name} / {domain}: {len(pairs)} pairs, training IDs {example_ids}")
                 raw = directory / domain / "raw"
+                total_pairs += len(pairs)
                 total_calls += sum(not (raw / f"{pair.id}.json").exists() for pair in pairs)
             runs.append((prompt, directory, datasets, domain_prompts))
 
@@ -722,9 +740,20 @@ def run(args: argparse.Namespace) -> Path:
         progress = stack.enter_context(tqdm(
             total=total_calls, unit="call", desc="LLM calls", dynamic_ncols=True, disable=total_calls == 0,
         ))
+        cached = total_pairs - total_calls
+
+        def report_progress(usage: dict[str, Any] | None = None) -> None:
+            """Publish the suite's total progress including replies cached before this run."""
+            if on_progress is not None:
+                on_progress(cached + progress.n, total_pairs, usage)
+
+        report_progress()
         for index, (prompt, directory, datasets, domain_prompts) in enumerate(runs, 1):
             progress.set_description(f"[{index}/{len(runs)}] {prompt.path.name}")
-            run_prompt(client, args, prompt, directory, datasets, domain_prompts, request_options, progress)
+            run_prompt(
+                client, args, prompt, directory, datasets, domain_prompts, request_options, progress,
+                report_progress if on_progress is not None else None, on_result,
+            )
     return run_dir
 
 

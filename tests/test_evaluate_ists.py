@@ -30,6 +30,33 @@ def proxy(handler: Callable[[httpx.Request], httpx.Response]) -> ContextManager[
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_progress_callbacks_count_cached_and_new_replies(self) -> None:
+        """Report usage only for new replies and rescore saved domains on resume."""
+        body = {"choices": [{"message": {"role": "assistant", "content": '{"alignments":[]}'},
+                             "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}}
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            args = evaluator.arguments([
+                "--model", "local", "--prompt", "prompts/training/system/sft.json.txt",
+                "--domain", "images", "--limit", "2", "--workers", "2", "--run-dir", tmp,
+            ])
+            progress = Mock()
+            results = Mock()
+            transport = Mock(side_effect=lambda request: httpx.Response(200, json=body))
+            with proxy(transport):
+                evaluator.run(args, on_progress=progress, on_result=results)
+            self.assertEqual(transport.call_count, 2)
+            self.assertEqual([call.args[:2] for call in progress.call_args_list], [(0, 2), (1, 2), (2, 2)])
+            self.assertIsNone(progress.call_args_list[0].args[2])
+            self.assertEqual(progress.call_args.args[2]["completion_tokens"], 5)
+            self.assertEqual(results.call_args.args[1]["pairs"], 2)
+            progress.reset_mock()
+            results.reset_mock()
+            with proxy(Mock(side_effect=AssertionError("unexpected API call"))):
+                evaluator.run(args, on_progress=progress, on_result=results)
+            progress.assert_called_once_with(2, 2, None)
+            self.assertEqual(results.call_args.args[1]["pairs"], 2)
+
     def test_sft_benchmark_uses_training_inputs(self) -> None:
         """Check the actual chat request in both chunk modes, including the system prompt."""
         from training.prepare_data import Example, instructions_for

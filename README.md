@@ -12,8 +12,10 @@ The code also supports **Gold Chunks**, where the input supplies the phrase
 boundaries. The training plan below covers System Chunks only.
 
 **Current status.** The [first-stage report](latex/main.pdf) covers the original
-prompt experiments. The training pipeline has passed local CPU checks.
-The next step is to verify memory use, validation and checkpoint saving on GPU.
+prompt experiments. The next step is to run the corrected Gemma prompt
+benchmark and SFT baseline on the cluster. The training pipeline has passed
+local CPU checks. GPU memory use, validation and checkpoint saving still
+need verification.
 
 ## What the model predicts
 
@@ -125,13 +127,21 @@ would be submitted.
 
 ```bash
 uv run --locked --group training --python 3.12 python -m training.launch \
-    --model google/gemma-4-31B-it --chunks system \
-    --config training/configs/lora.yaml --hardware training/hardware/fsdp-4.yaml \
-    --slurm --smoke --dry-run
+    --experiment training/experiments/gemma-4-31B-it-system-lora-grid.yaml \
+    --slurm --smoke --rank 32 --seed 100 --dry-run
 ```
 
+The [Gemma experiment](training/experiments/gemma-4-31B-it-system-lora-grid.yaml)
+pins the model revision and links to Gemma's own
+[LoRA settings](training/configs/gemma-4-31B-it-lora.yaml) and
+[search grid](training/grids/gemma-4-31B-it-lora-grid.yaml).
+The grid runs six validation trials with seed 100. Follow the
+[grid guide](training/GRID.md) to set up separate files for another model.
+On a prepared login node, `bash slurm/grid.sh` runs the grid in one allocation.
+The first trial counts toward the search. Use `bash slurm/grid.sh --report`
+to check scores and `bash slurm/grid.sh --resume` after a stopped job.
 See the [training guide](training/README.md) for cluster configuration,
-memory checks, hyperparameter trials, five-seed jobs, W&B and resuming.
+memory checks, five-seed jobs, W&B and resuming.
 The launcher supports one node. Use single GPU or DDP for QLoRA.
 
 ### Comparing prompts and reference models
@@ -149,6 +159,22 @@ original variants, Claude Opus 5.5 completed only eight-shot iSTS, and
 Gemma 4 31B IT completed five variants. The original eight-shot prompt reused
 Answers-students test pairs 1–8 across all categories. Keep these results
 separate from the corrected benchmark and the fine-tuning comparison.
+
+## Run inference on Slurm
+
+The [single-node inference launcher](slurm/README.md) starts vLLM, runs the
+six corrected System Chunks prompts and the separate SFT baseline, then stops
+the server. Preview both suites locally without a GPU, Slurm or model weights.
+The GPU count is an example.
+
+```bash
+uv run --locked --python 3.12 python -m slurm.inference \
+    --model google/gemma-4-31B-it --gpus 2 --smoke --dry-run
+```
+
+The smoke job makes 21 requests. Replace `--smoke` with `--full` to preview
+all 7,658 requests. Follow the [cluster setup and submission guide](slurm/README.md)
+before running on a GPU node.
 
 ## Evaluate a served model
 

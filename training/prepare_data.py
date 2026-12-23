@@ -11,7 +11,14 @@ from pathlib import Path
 from typing import TypedDict
 
 from evaluate_ists import (
-    CHUNK_MODES, DOMAINS, ROOT, Pair, load_pairs, load_training_examples, normalize_sentence_pair, score_conflict,
+    CHUNK_MODES,
+    DOMAINS,
+    ROOT,
+    Pair,
+    load_pairs,
+    load_training_examples,
+    normalize_sentence_pair,
+    score_conflict,
 )
 from ists_converter import parse_wa
 
